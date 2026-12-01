@@ -1,0 +1,11 @@
+<ui-modal [heading]="title()" subtitle="Un commentaire est nécessaire pour renvoyer la sous-tâche en développement."
+          icon="message-square-exclamation-point" tone="warning" [width]="520" (closed)="closed.emit()">
+  <ui-field label="Commentaire" for="workflow-comment" required>
+    <textarea id="workflow-comment" rows="5" autofocus [placeholder]="placeholder()"
+              [value]="comment()" (input)="comment.set($any($event.target).value)"></textarea>
+  </ui-field>
+  <ng-container modal-footer>
+    <button uiButton variant="secondary" (click)="closed.emit()">Annuler</button>
+    <button uiButton variant="danger" [disabled]="!comment().trim()" (click)="confirmed.emit(comment().trim())">Confirmer</button>
+  </ng-container>
+</ui-modal>

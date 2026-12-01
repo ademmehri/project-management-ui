@@ -1,0 +1,340 @@
+<div class="ds">
+  <header class="ds-hero">
+    <div>
+      <span class="ds-eyebrow"><svg uiIcon="sparkles"></svg> ProjectFlow · Design system</span>
+      <h1 class="ds-title">Fondations & composants</h1>
+      <p class="page-subtitle">Tokens, typographie et composants partagés (<code>src/app/shared/ui</code>) dans leurs différents états.
+        Page disponible uniquement en développement.</p>
+    </div>
+    <nav class="ds-toc" aria-label="Sommaire">
+      <a href="#couleurs" (click)="scrollTo($event, 'couleurs')">Couleurs</a><a href="#typo" (click)="scrollTo($event, 'typo')">Typographie</a>
+      <a href="#boutons" (click)="scrollTo($event, 'boutons')">Boutons</a><a href="#badges" (click)="scrollTo($event, 'badges')">Badges</a>
+      <a href="#formulaires" (click)="scrollTo($event, 'formulaires')">Formulaires</a><a href="#feedback" (click)="scrollTo($event, 'feedback')">Dialogues & toasts</a>
+      <a href="#chargement" (click)="scrollTo($event, 'chargement')">Chargement</a><a href="#ia" (click)="scrollTo($event, 'ia')">IA</a>
+    </nav>
+  </header>
+
+  <!-- ================================================================= COULEURS -->
+  <section class="ds-section" id="couleurs">
+    <h2 class="ds-h2">Couleurs</h2>
+    <p class="ds-lead">Ratio de contraste affiché par rapport au blanc. AA ≥ 4.5 pour le texte courant ; les couleurs à moins de 4.5 sont réservées aux fonds, icônes et accents.</p>
+    @for (group of palette; track group.group) {
+      <h3 class="ds-h3">{{ group.group }}</h3>
+      <div class="swatches">
+        @for (swatch of group.swatches; track swatch.token) {
+          <div class="swatch">
+            <div class="swatch-color" [style.background]="swatch.hex" [style.color]="labelColor(swatch.hex)">
+              <span>Aa</span>
+              <small>{{ contrast(swatch.hex, '#FFFFFF') }}:1</small>
+            </div>
+            <div class="swatch-meta">
+              <strong>{{ swatch.name }}</strong>
+              <code>{{ swatch.token }}</code>
+              <span>{{ swatch.hex }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    }
+    <h3 class="ds-h3">Dégradé IA (réservé aux fonctionnalités IA)</h3>
+    <div class="gradient-demo"><span><svg uiIcon="sparkles"></svg> --ai-gradient · #5B5BD6 → #8B5CF6</span></div>
+  </section>
+
+  <!-- ================================================================= TYPO -->
+  <section class="ds-section" id="typo">
+    <h2 class="ds-h2">Typographie — Poppins</h2>
+    <div class="card type-table">
+      @for (row of typeScale; track row.token) {
+        <div class="type-row">
+          <div class="type-meta"><code>{{ row.token }}</code><span>{{ row.size }}px · {{ row.weight }}</span><small>{{ row.usage }}</small></div>
+          <div class="type-sample" [style.font-size.px]="row.size" [style.font-weight]="row.weight">{{ row.sample }}</div>
+        </div>
+      }
+    </div>
+    <div class="ds-grid-3 tokens-row">
+      <div class="card card-pad">
+        <h3 class="ds-h3 tight">Rayons</h3>
+        <div class="radius-list">@for (r of radii; track r) { <div class="radius" [style.border-radius.px]="r">{{ r }}px</div> }</div>
+      </div>
+      <div class="card card-pad">
+        <h3 class="ds-h3 tight">Ombres</h3>
+        <div class="shadow-list">@for (s of shadows; track s) { <div class="shadow" [style.box-shadow]="'var(' + s + ')'"><code>{{ s }}</code></div> }</div>
+      </div>
+      <div class="card card-pad">
+        <h3 class="ds-h3 tight">Espacements (×4px)</h3>
+        <div class="space-list">@for (sp of spacing; track sp) { <div class="space"><span [style.width.px]="sp"></span><code>{{ sp }}</code></div> }</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================= BOUTONS -->
+  <section class="ds-section" id="boutons">
+    <h2 class="ds-h2">Boutons</h2>
+    <div class="card card-pad stack">
+      <div class="row">
+        <button uiButton variant="primary"><svg uiIcon="plus"></svg> Nouveau projet</button>
+        <button uiButton variant="secondary"><svg uiIcon="pencil"></svg> Modifier</button>
+        <button uiButton variant="ghost">Annuler</button>
+        <button uiButton variant="danger"><svg uiIcon="trash"></svg> Supprimer</button>
+        <button uiButton variant="ai"><svg uiIcon="wand-sparkles"></svg> Générer avec l’IA</button>
+      </div>
+      <div class="row">
+        <button uiButton variant="danger-soft" size="sm">Rejeter</button>
+        <button uiButton variant="success-soft" size="sm">Accepter</button>
+        <button uiButton variant="primary" size="sm">Petit primaire</button>
+        <button uiButton variant="secondary" size="sm"><svg uiIcon="search"></svg> Petit secondaire</button>
+      </div>
+      <div class="row">
+        <button uiButton variant="primary" [loading]="loadingDemo()" (click)="simulateLoading()">Enregistrer (cliquer)</button>
+        <button uiButton variant="secondary" loading>Chargement</button>
+        <button uiButton variant="primary" disabled>Désactivé</button>
+        <button uiButton variant="secondary" disabled>Désactivé</button>
+        <button uiButton variant="secondary" iconOnly aria-label="Modifier" uiTooltip="Modifier"><svg uiIcon="pencil"></svg></button>
+        <button uiButton variant="ghost" iconOnly aria-label="Supprimer" uiTooltip="Supprimer"><svg uiIcon="trash"></svg></button>
+        <button uiButton variant="primary" iconOnly size="sm" aria-label="Ajouter" uiTooltip="Ajouter"><svg uiIcon="plus"></svg></button>
+        <a uiButton variant="secondary" href="#boutons" (click)="scrollTo($event, 'boutons')">Lien bouton</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================= BADGES -->
+  <section class="ds-section" id="badges">
+    <h2 class="ds-h2">Badges & avatars</h2>
+    <div class="card card-pad stack">
+      <div class="labeled"><span class="lbl">Priorité</span><div class="row">@for (p of priorities; track p) { <ui-priority-badge [priority]="p" /> } <ui-priority-badge priority="HIGH" compact /></div></div>
+      <div class="labeled"><span class="lbl">Projet</span><div class="row">@for (s of projectStatuses; track s) { <ui-status-badge kind="project" [value]="s" /> }</div></div>
+      <div class="labeled"><span class="lbl">Sprint</span><div class="row">@for (s of sprintStatuses; track s) { <ui-status-badge kind="sprint" [value]="s" /> }</div></div>
+      <div class="labeled"><span class="lbl">Workflow</span><div class="row">@for (s of stages; track s) { <ui-status-badge kind="stage" [value]="s" /> }</div></div>
+      <div class="labeled"><span class="lbl">Rôles</span><div class="row">@for (r of roles; track r) { <ui-status-badge kind="role" [value]="r" [dot]="false" /> }</div></div>
+      <div class="labeled"><span class="lbl">Divers</span>
+        <div class="row">
+          <ui-ai-badge /> <ui-ai-badge label="Suggéré par l’IA" />
+          <ui-badge tone="solid">8 pts</ui-badge> <ui-badge tone="outline">Epic</ui-badge> <ui-badge tone="primary" count>12</ui-badge>
+        </div>
+      </div>
+      <div class="labeled"><span class="lbl">Avatars</span>
+        <div class="row">
+          <ui-avatar name="Amira Ben Salah" size="xs" /><ui-avatar name="Youssef Trabelsi" size="sm" />
+          <ui-avatar name="Sarra Mejri" size="md" /><ui-avatar name="Karim Haddad" size="lg" /><ui-avatar name="Lina Gharbi" size="xl" />
+          <span class="avatar-stack">@for (m of members.slice(0, 4); track m.id) { <ui-avatar [name]="m.name" size="sm" showTitle /> }<span class="more">+3</span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================= FORMULAIRES -->
+  <section class="ds-section" id="formulaires">
+    <h2 class="ds-h2">Formulaires</h2>
+    <div class="ds-grid-2">
+      <div class="card card-pad form-stack">
+        <h3 class="ds-h3 tight">Champs de base (hauteur 40px)</h3>
+        <ui-field label="Nom du projet" for="ds-name" required hint="150 caractères maximum.">
+          <input id="ds-name" [(ngModel)]="textValue" placeholder="Ex : Application de gestion" />
+        </ui-field>
+        <ui-field label="Recherche">
+          <label class="input-icon"><svg uiIcon="search"></svg><input placeholder="Rechercher un projet…" /></label>
+        </ui-field>
+        <ui-field label="E-mail" for="ds-mail" error="Adresse e-mail invalide.">
+          <input id="ds-mail" [(ngModel)]="emailInvalid" aria-invalid="true" />
+        </ui-field>
+        <div class="field-row">
+          <ui-field label="Priorité (select natif)" for="ds-prio">
+            <select id="ds-prio" [(ngModel)]="nativeSelect">
+              <option value="LOW">Basse</option><option value="NORMAL">Normale</option>
+              <option value="HIGH">Haute</option><option value="URGENT">Urgente</option>
+            </select>
+          </ui-field>
+          <ui-field label="Désactivé">
+            <input value="Lecture seule" disabled />
+          </ui-field>
+        </div>
+        <div class="field-row">
+          <ui-field label="Date de début" for="ds-start">
+            <ui-date-field inputId="ds-start" [(ngModel)]="dateValue" />
+          </ui-field>
+          <ui-field label="Date de fin" for="ds-end" hint="Vide par défaut">
+            <ui-date-field inputId="ds-end" [(ngModel)]="emptyDate" [min]="dateValue" />
+          </ui-field>
+        </div>
+        <ui-field label="Date (input natif stylé)">
+          <input type="date" value="2026-11-28" />
+        </ui-field>
+        <ui-field label="Description">
+          <textarea rows="3" placeholder="Décrivez l’objectif du projet…"></textarea>
+        </ui-field>
+        <div class="row">
+          <label class="check"><input type="checkbox" checked /> Case cochée</label>
+          <label class="check"><input type="radio" name="r" checked /> Radio</label>
+          <label class="check"><input type="radio" name="r" /> Autre</label>
+        </div>
+      </div>
+
+      <div class="card card-pad form-stack">
+        <h3 class="ds-h3 tight">Select riche & MemberPicker</h3>
+        <div class="field-row">
+          <ui-field label="Product Owner" for="ds-po">
+            <ui-select inputId="ds-po" [options]="personOptions" [(ngModel)]="productOwnerId" searchable nullLabel="Aucun" placeholder="Choisir le PO" />
+          </ui-field>
+          <ui-field label="Scrum Master" for="ds-sm">
+            <ui-select inputId="ds-sm" [options]="personOptions" [(ngModel)]="scrumMasterId" searchable nullLabel="Aucun" placeholder="Choisir le Scrum Master" />
+          </ui-field>
+        </div>
+        <ui-field label="Statut (options avec icône)" for="ds-status">
+          <ui-select inputId="ds-status" [options]="statusOptions" [(ngModel)]="statusValue" />
+        </ui-field>
+        <ui-field label="Équipe de développement" hint="Recherche par nom ou rôle ; cliquez sur une puce pour retirer un membre.">
+          <ui-member-picker [members]="members" [(ngModel)]="memberIds" ariaLabel="Équipe de développement" />
+        </ui-field>
+        <p class="ds-code">memberIds = {{ memberIds | json }} · PO = {{ productOwnerId }} · SM = {{ scrumMasterId }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================= NAVIGATION / DONNÉES -->
+  <section class="ds-section">
+    <h2 class="ds-h2">Cartes, onglets, progression, infobulles</h2>
+    <div class="ds-grid-3">
+      <ui-card heading="Carte standard" subtitle="Bordure fine, ombre douce">
+        <button card-actions uiButton size="sm" variant="ghost">Voir tout</button>
+        <p class="text-secondary">Contenu de la carte. Les actions d’en-tête sont projetées via <code>card-actions</code>.</p>
+      </ui-card>
+      <ui-card heading="Carte survolable" subtitle="Ombre au survol" hover>
+        <p class="text-secondary">Utilisée pour les cartes cliquables (projets, stories).</p>
+      </ui-card>
+      <ui-card heading="Suggestion de l’assistant" subtitle="Signature visuelle IA" ai>
+        <p class="text-secondary">Bordure en dégradé indigo → violet, icône Sparkles et badge « IA ».</p>
+      </ui-card>
+    </div>
+
+    <div class="card card-pad stack mt">
+      <ui-tabs [tabs]="tabs" [(active)]="activeTab" ariaLabel="Démo onglets" />
+      <p class="text-secondary">Onglet actif : <strong>{{ activeTab() }}</strong> (← → pour naviguer au clavier)</p>
+      <div class="ds-grid-3">
+        <ui-progress-bar [value]="68" label="Progression du sprint" showValue />
+        <ui-progress-bar [value]="34" [max]="40" label="Capacité (pts)" valueText="34 / 40 pts" showValue tone="warning" />
+        <ui-progress-bar [value]="82" label="Score d’affectation" showValue tone="ai" [height]="8" />
+      </div>
+      <div class="row">
+        <button uiButton variant="secondary" uiTooltip="Infobulle simple, au survol et au focus">Infobulle simple</button>
+        <button uiButton variant="secondary" uiTooltip="En dessous" uiTooltipPosition="bottom">En dessous</button>
+        <div class="score-chip" tabindex="0" [uiTooltip]="scoreDetail" uiTooltipPosition="right">
+          <ui-avatar [name]="scoreSuggestion.name" size="sm" />
+          <span>{{ scoreSuggestion.name }}</span>
+          <ui-progress-bar [value]="scoreSuggestion.score" tone="ai" class="mini-bar" />
+          <strong>{{ scoreSuggestion.score }}</strong>
+        </div>
+        <ng-template #scoreDetail>
+          <div class="score-tip">
+            <strong>Score {{ scoreSuggestion.score }}/100</strong>
+            @for (f of scoreSuggestion.factors; track f.label) {
+              <div class="tip-factor">
+                <div class="tip-head"><span>{{ f.label }}</span><span>{{ f.value }}</span></div>
+                <div class="tip-bar"><span [style.width.%]="f.value"></span></div>
+                <small>{{ f.detail }}</small>
+              </div>
+            }
+          </div>
+        </ng-template>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================= FEEDBACK -->
+  <section class="ds-section" id="feedback">
+    <h2 class="ds-h2">Dialogues, toasts & messages</h2>
+    <div class="ds-grid-2">
+      <div class="card card-pad stack">
+        <h3 class="ds-h3 tight">ConfirmDialog (remplace window.confirm)</h3>
+        <div class="row">
+          <button uiButton variant="danger" (click)="confirmDanger()"><svg uiIcon="trash"></svg> Supprimer…</button>
+          <button uiButton variant="primary" (click)="confirmPrimary()"><svg uiIcon="play"></svg> Démarrer le sprint…</button>
+          <button uiButton variant="secondary" (click)="confirmWarning()">Clôturer…</button>
+          <button uiButton variant="secondary" (click)="modalOpen.set(true)">Ouvrir une modale</button>
+        </div>
+        <p class="text-muted small">Échap ferme · focus piégé puis restauré · focus initial sur « Annuler » pour les actions destructives.</p>
+      </div>
+      <div class="card card-pad stack">
+        <h3 class="ds-h3 tight">Toasts (bas-droite, disparition auto, pause au survol)</h3>
+        <div class="row">
+          <button uiButton size="sm" variant="secondary" (click)="toastDemo('success')">Succès</button>
+          <button uiButton size="sm" variant="secondary" (click)="toastDemo('error')">Erreur</button>
+          <button uiButton size="sm" variant="secondary" (click)="toastDemo('info')">Info</button>
+          <button uiButton size="sm" variant="secondary" (click)="toastDemo('warning')">Alerte</button>
+          <button uiButton size="sm" variant="secondary" (click)="toastDemo('ai')">IA</button>
+        </div>
+      </div>
+    </div>
+    <div class="stack mt">
+      <div class="callout callout-info">Bandeau d’information contextuel (persistant, lié au contenu de la page).</div>
+      <div class="callout callout-warning">Ce sprint n’est pas en cours : le board est en lecture seule.</div>
+      <div class="callout callout-danger">Impossible de charger les données du sprint.</div>
+      <div class="callout callout-ai"><svg uiIcon="sparkles"></svg> L’assistant recommande de retirer 2 stories pour respecter la capacité.</div>
+    </div>
+  </section>
+
+  <!-- ================================================================= CHARGEMENT -->
+  <section class="ds-section" id="chargement">
+    <h2 class="ds-h2">Squelettes & états vides</h2>
+    <div class="ds-grid-3">
+      <div class="card card-pad stack">
+        <div class="row nowrap"><ui-skeleton variant="circle" width="40px" /><div class="grow"><ui-skeleton width="60%" height="14px" /><ui-skeleton width="40%" height="12px" class="mt-xs" /></div></div>
+        <ui-skeleton variant="text" [lines]="3" />
+        <ui-skeleton height="6px" radius="999px" />
+      </div>
+      <div class="card">
+        <ui-empty-state [icon]="'folder-kanban'" heading="Aucun projet pour l’instant" message="Créez votre premier projet ou importez un cahier des charges pour générer un plan.">
+          <button uiButton variant="primary"><svg uiIcon="plus"></svg> Nouveau projet</button>
+        </ui-empty-state>
+      </div>
+      <div class="card">
+        <ui-empty-state [icon]="'users'" heading="Aucun membre" message="Ajoutez des membres à l’équipe." compact />
+        <ui-empty-state [icon]="'sparkles'" heading="Pas encore de suggestion" message="Lancez l’assistant pour obtenir des actions." compact ai />
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================= IA -->
+  <section class="ds-section" id="ia">
+    <h2 class="ds-h2">Génération IA — AiLoader</h2>
+    <p class="ds-lead">Démo accélérée (4 s par étape). En production : ~15 s par étape, la dernière reste active jusqu’à la réponse d’Ollama.</p>
+    @if (aiRunning()) {
+      @for (run of [aiRun()]; track run) {
+        <ui-ai-loader heading="Génération du plan Scrum" [stepSeconds]="4" (cancel)="cancelAi()">
+          <div class="plan-skeleton">
+            @for (epic of [1, 2, 3]; track epic) {
+              <div class="epic-skel">
+                <ui-skeleton width="45%" height="14px" />
+                <div class="story-skel"><ui-skeleton width="18px" height="18px" radius="6px" /><ui-skeleton width="70%" height="12px" /><ui-skeleton width="28px" height="20px" radius="999px" /></div>
+                <div class="story-skel"><ui-skeleton width="18px" height="18px" radius="6px" /><ui-skeleton width="55%" height="12px" /><ui-skeleton width="28px" height="20px" radius="999px" /></div>
+              </div>
+            }
+          </div>
+        </ui-ai-loader>
+      }
+    } @else {
+      <div class="card">
+        <ui-empty-state [icon]="'sparkles'" heading="Génération arrêtée" message="Relancez la démo pour revoir l’animation." ai>
+          <button uiButton variant="ai" (click)="restartAi()"><svg uiIcon="wand-sparkles"></svg> Relancer</button>
+        </ui-empty-state>
+      </div>
+    }
+  </section>
+</div>
+
+@if (modalOpen()) {
+  <ui-modal heading="Nouveau sprint" subtitle="Définissez l’objectif et les dates du sprint." [icon]="'calendar-days'" (closed)="modalOpen.set(false)">
+    <div class="form-stack">
+      <ui-field label="Nom du sprint" for="m-name" required><input id="m-name" value="Sprint 5" /></ui-field>
+      <ui-field label="Objectif" for="m-goal"><textarea id="m-goal" rows="2" placeholder="Ce que l’équipe veut livrer"></textarea></ui-field>
+      <div class="field-row">
+        <ui-field label="Début"><ui-date-field [(ngModel)]="dateValue" /></ui-field>
+        <ui-field label="Fin"><ui-date-field [(ngModel)]="emptyDate" /></ui-field>
+      </div>
+      <ui-field label="Scrum Master"><ui-select [options]="personOptions" [(ngModel)]="scrumMasterId" searchable nullLabel="Aucun" /></ui-field>
+    </div>
+    <ng-container modal-footer>
+      <button uiButton variant="secondary" (click)="modalOpen.set(false)">Annuler</button>
+      <button uiButton variant="primary" (click)="modalOpen.set(false)">Créer le sprint</button>
+    </ng-container>
+  </ui-modal>
+}

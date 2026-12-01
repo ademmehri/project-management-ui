@@ -1,0 +1,146 @@
+<ui-modal heading="Générer le backlog avec l’IA" subtitle="Ollama transforme le cahier des charges en epics et user stories estimées."
+          icon="wand-sparkles" tone="ai" [width]="step() === 3 ? 1040 : 760" [disableClose]="busy()" [closeOnBackdrop]="false"
+          (closed)="close()">
+  <ui-ai-badge modal-header-extra class="header-badge" />
+
+  <!-- Étapes -->
+  <ol class="stepper" aria-label="Étapes de la génération">
+    @for (label of ['Paramètres', 'Génération', 'Revue et validation']; track label; let i = $index) {
+      <li [class.done]="step() > i + 1" [class.current]="step() === i + 1" [attr.aria-current]="step() === i + 1 ? 'step' : null">
+        <span class="step-dot">
+          @if (step() > i + 1) { <svg uiIcon="check" [size]="12" [strokeWidth]="3"></svg> } @else { {{ i + 1 }} }
+        </span>
+        <span class="step-label">{{ label }}</span>
+      </li>
+    }
+  </ol>
+
+  @switch (step()) {
+    @case (1) {
+      @if (analysis(); as currentAnalysis) {
+        <section class="analysis">
+          <div class="analysis-head">
+            <span class="analysis-icon"><svg uiIcon="file-text"></svg></span>
+            <div>
+              <strong>Analyse du cahier des charges</strong>
+              <p>{{ currentAnalysis.requirements.length }} exigence(s) détectée(s) — elles serviront de base au plan.</p>
+            </div>
+          </div>
+          <ul class="requirements" [class.expanded]="showAllRequirements()">
+            @for (requirement of currentAnalysis.requirements; track requirement.reference) {
+              <li><span class="ref">{{ requirement.reference }}</span><span>{{ requirement.description }}</span></li>
+            }
+          </ul>
+          @if (currentAnalysis.requirements.length > 4) {
+            <button type="button" class="link toggle" (click)="showAllRequirements.set(!showAllRequirements())">
+              {{ showAllRequirements() ? 'Réduire' : 'Voir les ' + currentAnalysis.requirements.length + ' exigences' }}
+              <svg [uiIcon]="showAllRequirements() ? 'chevron-up' : 'chevron-down'" [size]="14"></svg>
+            </button>
+          }
+        </section>
+      }
+
+      <section class="options" aria-label="Options de génération">
+        <label class="option" [class.on]="overwriteExistingTasks()">
+          <span class="option-icon warn"><svg uiIcon="replace"></svg></span>
+          <span class="option-text">
+            <strong>Remplacer les tâches existantes</strong>
+            <small>Supprime les tâches actuelles du projet avant de créer le nouveau plan.</small>
+          </span>
+          <span class="switch">
+            <input type="checkbox" role="switch" [checked]="overwriteExistingTasks()"
+                   (change)="overwriteExistingTasks.set($any($event.target).checked)" [disabled]="isGenerating()">
+            <span class="track" aria-hidden="true"></span>
+          </span>
+        </label>
+
+        <label class="option" [class.on]="autoAssign()">
+          <span class="option-icon ai"><svg uiIcon="users"></svg></span>
+          <span class="option-text">
+            <strong>Affectation intelligente des employés</strong>
+            <small>Les rôles laissés vides sont attribués selon les compétences, l’historique et la charge.</small>
+          </span>
+          <span class="switch">
+            <input type="checkbox" role="switch" [checked]="autoAssign()"
+                   (change)="autoAssign.set($any($event.target).checked)" [disabled]="isGenerating()">
+            <span class="track" aria-hidden="true"></span>
+          </span>
+        </label>
+      </section>
+
+      @if (overwriteExistingTasks()) {
+        <div class="callout callout-warning"><svg uiIcon="triangle-exclamation-point"></svg>
+          <span>Les tâches existantes du projet seront supprimées lors de la confirmation finale.</span></div>
+      }
+      @if (employeeError()) {
+        <div class="callout callout-warning"><svg uiIcon="triangle-exclamation-point"></svg><span>{{ employeeError() }}</span></div>
+      }
+    }
+
+    @case (2) {
+      <ui-ai-loader heading="Génération du plan Scrum" [steps]="generationSteps" (cancel)="cancelGeneration()">
+        <div class="plan-skeleton" aria-hidden="true">
+          @for (epic of [1, 2, 3]; track epic) {
+            <div class="epic-skel">
+              <ui-skeleton width="55%" height="14px" />
+              @for (story of [1, 2]; track story) {
+                <div class="story-skel">
+                  <ui-skeleton width="18px" height="18px" radius="6px" />
+                  <ui-skeleton width="70%" height="11px" />
+                  <ui-skeleton width="28px" height="20px" radius="999px" />
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </ui-ai-loader>
+    }
+
+    @case (3) {
+      @if (generatedPlan(); as plan) {
+        <section class="summary">
+          <div class="summary-main">
+            <span class="summary-icon"><svg uiIcon="sparkles"></svg></span>
+            <div>
+              <strong>Plan proposé par l’IA</strong>
+              <p>{{ plan.documentName }}</p>
+            </div>
+          </div>
+          <div class="counters">
+            <span><strong>{{ plan.totalTasks }}</strong> epics</span>
+            <span><strong>{{ plan.totalSubtasks }}</strong> stories</span>
+            <span><strong>{{ totalPoints() }}</strong> points</span>
+          </div>
+          @if (plan.summary) { <p class="summary-text">{{ plan.summary }}</p> }
+        </section>
+
+        <p class="hint"><svg uiIcon="pencil" [size]="14"></svg> Relisez et ajustez le plan : tout est modifiable avant la création.</p>
+
+        <app-plan-editor
+          [plan]="plan"
+          (planChange)="generatedPlan.set($event)"
+          [employees]="employees()"
+          [disabled]="isSavingPlan()"
+          [loadingEmployees]="loadingEmployees()"
+          [employeeError]="employeeError()" />
+      }
+    }
+  }
+
+  @if (generationError()) {
+    <div class="callout callout-danger error" role="alert"><svg uiIcon="circle-exclamation-point"></svg><span>{{ generationError() }}</span></div>
+  }
+
+  <ng-container modal-footer>
+    @if (step() === 1) {
+      <button uiButton variant="secondary" (click)="close()">Annuler</button>
+      <button uiButton variant="ai" (click)="generate()"><svg uiIcon="wand-sparkles"></svg> Générer le plan</button>
+    } @else if (step() === 3) {
+      <button uiButton variant="ghost" class="back" [disabled]="busy()" (click)="generatedPlan.set(null)"><svg uiIcon="arrow-left"></svg> Paramètres</button>
+      <button uiButton variant="secondary" [disabled]="busy()" (click)="generate()"><svg uiIcon="refresh-cw"></svg> Régénérer</button>
+      <button uiButton variant="primary" [loading]="isSavingPlan()" [disabled]="!generatedPlan()?.tasks?.length" (click)="save()">
+        <svg uiIcon="check"></svg> Confirmer et créer
+      </button>
+    }
+  </ng-container>
+</ui-modal>

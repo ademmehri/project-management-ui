@@ -1,0 +1,41 @@
+:host { display: block; min-width: 0; }
+.card-item { height: 100%; display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-xs); transition: box-shadow var(--dur), border-color var(--dur); }
+.card-item:hover { box-shadow: var(--shadow-md); border-color: var(--border-strong); }
+.card-item.busy { opacity: .75; }
+.top { display: flex; justify-content: space-between; align-items: center; }
+.id { font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); font-variant-numeric: tabular-nums; }
+h3 { font-size: var(--fs-md); font-weight: 600; line-height: 1.35; }
+.desc { font-size: var(--fs-sm); color: var(--text-3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); font-size: var(--fs-xs); color: var(--text-2); }
+.meta > span { display: inline-flex; align-items: center; gap: 6px; }
+.meta svg { width: 14px; height: 14px; color: var(--text-3); }
+
+.problems { padding: var(--sp-3); border-radius: var(--radius-sm); background: var(--danger-soft); display: flex; flex-direction: column; gap: 6px; }
+.p-head { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--danger-text); }
+.problem { display: flex; gap: var(--sp-2); font-size: var(--fs-xs); color: var(--text); }
+.p-num { font-weight: 600; color: var(--danger-text); }
+
+.workflow { padding: var(--sp-3); border-radius: var(--radius-sm); background: var(--surface-2); }
+.wf-head { display: flex; justify-content: space-between; font-size: var(--fs-xs); margin-bottom: var(--sp-3); }
+.wf-head span { color: var(--text-3); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.wf-head strong { color: var(--primary-text); font-weight: 600; }
+.track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); position: relative; }
+.track li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.track li:not(:last-child)::after { content: ''; position: absolute; top: 11px; left: calc(50% + 14px); right: calc(-50% + 14px); height: 2px; background: var(--border-strong); border-radius: 2px; }
+.track li.done:not(:last-child)::after { background: var(--success); }
+.step-dot { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); border: 2px solid var(--border-strong); font-size: 11px; font-weight: 700; color: var(--text-3); position: relative; z-index: 1; }
+li.done .step-dot { background: var(--success); border-color: var(--success); color: #fff; }
+li.current .step-dot { border-color: var(--primary); color: var(--primary); box-shadow: 0 0 0 4px rgba(91, 91, 214, .15); }
+.track small { font-size: 11px; color: var(--text-3); }
+li.current small { color: var(--text); font-weight: 600; }
+
+.assignments { display: flex; flex-direction: column; gap: 6px; }
+.a-head, .assign-actions .label { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); }
+.none { font-size: var(--fs-xs); color: var(--text-3); font-style: italic; }
+.a-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.a-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 3px; border-radius: var(--radius-full); background: var(--surface); border: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text); }
+.a-chip small { color: var(--text-3); }
+.assign-actions { display: flex; flex-direction: column; gap: 6px; padding-top: var(--sp-3); border-top: 1px dashed var(--border); }
+.assign-actions .label svg { color: var(--ai-to); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: auto; padding-top: var(--sp-3); border-top: 1px solid var(--border); }

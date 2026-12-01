@@ -1,0 +1,48 @@
+<div class="search" cdkOverlayOrigin #origin="cdkOverlayOrigin" [class.is-open]="open()">
+  <svg uiIcon="search" class="search-icon" aria-hidden="true"></svg>
+  <input #input type="search" role="combobox" autocomplete="off" spellcheck="false"
+         placeholder="Rechercher projets, stories, employés…" aria-label="Recherche globale"
+         aria-controls="pf-search-results" [attr.aria-expanded]="open() && !!query()"
+         [attr.aria-activedescendant]="flat().length ? 'pf-search-' + activeIndex() : null"
+         [value]="query()" (focus)="onFocus()" (input)="onInput($event)" (keydown)="onKeydown($event)" />
+  @if (query()) {
+    <button type="button" class="clear" aria-label="Effacer la recherche" (click)="clear()"><svg uiIcon="x"></svg></button>
+  } @else {
+    <kbd aria-hidden="true">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
+  }
+</div>
+
+<ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="origin" [cdkConnectedOverlayOpen]="open() && !!query()"
+             [cdkConnectedOverlayPositions]="positions" [cdkConnectedOverlayMinWidth]="420"
+             (overlayOutsideClick)="onOutsideClick($event)" (detach)="close()">
+  <div class="pf-dropdown results" id="pf-search-results" role="listbox" aria-label="Résultats de recherche">
+    @if (loading()) {
+      <div class="loading">
+        @for (row of [1, 2, 3]; track row) {
+          <div class="skel-row"><ui-skeleton width="28px" height="28px" radius="8px" /><div class="grow"><ui-skeleton width="60%" height="12px" /><ui-skeleton width="35%" height="10px" /></div></div>
+        }
+      </div>
+    } @else if (flat().length === 0) {
+      <div class="pf-dropdown-empty">Aucun résultat pour « {{ query() }} »</div>
+    } @else {
+      <div class="pf-dropdown-list">
+        @for (group of groups(); track group.label) {
+          <div class="group-label">{{ group.label }}</div>
+          @for (result of group.results; track result.kind + result.id) {
+            <div class="pf-option" role="option" [id]="'pf-search-' + indexOf(result)"
+                 [class.is-active]="indexOf(result) === activeIndex()" [attr.aria-selected]="indexOf(result) === activeIndex()"
+                 (mouseenter)="activeIndex.set(indexOf(result))" (mousedown)="$event.preventDefault()" (click)="go(result)">
+              <span class="kind" [attr.data-kind]="result.kind"><svg [uiIcon]="result.icon"></svg></span>
+              <span class="pf-option-text">
+                <span class="pf-option-label">{{ result.title }}</span>
+                <span class="pf-option-desc">{{ result.subtitle }}</span>
+              </span>
+              @if (indexOf(result) === activeIndex()) { <svg uiIcon="corner-down-left" class="enter" aria-hidden="true"></svg> }
+            </div>
+          }
+        }
+      </div>
+      <div class="hint"><kbd>↑</kbd><kbd>↓</kbd> naviguer · <kbd>Entrée</kbd> ouvrir · <kbd>Échap</kbd> fermer</div>
+    }
+  </div>
+</ng-template>

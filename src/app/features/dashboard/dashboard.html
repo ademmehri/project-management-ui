@@ -1,0 +1,220 @@
+<header class="page-header">
+  <div>
+    <p class="date">{{ today }}</p>
+    <h1 class="page-title">Bonjour{{ firstName() ? ', ' + firstName() : '' }}</h1>
+    <p class="page-subtitle">Voici l’état de vos projets et de votre sprint.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" routerLink="/scrum/board"><svg uiIcon="kanban"></svg> Ouvrir le board</a>
+    <a class="btn btn-primary" routerLink="/projects"><svg uiIcon="plus"></svg> Nouveau projet</a>
+  </div>
+</header>
+
+@if (errorMessage()) {
+  <div class="callout callout-danger mb" role="alert"><svg uiIcon="octagon-exclamation-point"></svg>{{ errorMessage() }}</div>
+}
+
+<!-- KPI -->
+<section class="kpis" aria-label="Indicateurs clés">
+  @for (kpi of kpis(); track kpi.label) {
+    <a class="kpi card card-hover" [routerLink]="kpi.link">
+      <span class="kpi-icon" [attr.data-tone]="kpi.tone"><svg [uiIcon]="kpi.icon"></svg></span>
+      <span class="kpi-label">{{ kpi.label }}</span>
+      @if (isLoading()) {
+        <ui-skeleton width="64px" height="32px" />
+        <ui-skeleton width="110px" height="12px" />
+      } @else {
+        <strong class="kpi-value">{{ kpi.value }}</strong>
+        <span class="kpi-caption">{{ kpi.caption }}</span>
+      }
+    </a>
+  }
+</section>
+
+<div class="grid-main">
+  <!-- Sprint mis en avant -->
+  <section class="card card-pad sprint" aria-labelledby="sprint-title">
+    <header class="block-head">
+      <div>
+        <h2 id="sprint-title" class="section-title">Sprint {{ sprint()?.status === 'ACTIVE' ? 'en cours' : 'à venir' }}</h2>
+        @if (sprintProject(); as project) { <p class="section-subtitle">{{ project.name }}</p> }
+      </div>
+      @if (sprint()) { <a class="link" routerLink="/scrum/board">Voir le board <svg uiIcon="arrow-right" [size]="14"></svg></a> }
+    </header>
+
+    @if (sprintLoading()) {
+      <div class="sprint-skel">
+        <ui-skeleton width="40%" height="20px" />
+        <ui-skeleton variant="text" [lines]="2" />
+        <div class="two"><ui-skeleton height="56px" /><ui-skeleton height="56px" /></div>
+        <ui-skeleton height="90px" />
+      </div>
+    } @else if (sprint(); as current) {
+      <div class="sprint-title-row">
+        <h3>{{ current.name }}</h3>
+        <ui-status-badge kind="sprint" [value]="current.status" />
+        @if (behindSchedule()) {
+          <span class="badge badge-warning"><svg uiIcon="triangle-exclamation-point"></svg> En retard sur le plan</span>
+        }
+      </div>
+      @if (current.goal) {
+        <p class="goal"><svg uiIcon="target" aria-hidden="true"></svg><span>{{ current.goal }}</span></p>
+      }
+
+      <div class="sprint-stats">
+        <div class="stat">
+          <ui-progress-bar [value]="current.acceptedPoints" [max]="current.plannedPoints || 1" label="Points acceptés"
+                           [valueText]="current.acceptedPoints + ' / ' + current.plannedPoints + ' pts'" showValue [height]="8"
+                           [tone]="pointsProgress() >= 100 ? 'success' : 'primary'" />
+        </div>
+        @if (timeline(); as time) {
+          <div class="stat">
+            <ui-progress-bar [value]="time.elapsed" [max]="time.total" label="Temps écoulé"
+                             [valueText]="current.status === 'ACTIVE' ? 'J' + time.elapsed + ' / ' + time.total : time.total + ' jours'"
+                             showValue [height]="8" [tone]="behindSchedule() ? 'warning' : 'primary'" />
+          </div>
+        }
+      </div>
+
+      <div class="facts">
+        <span><svg uiIcon="calendar-days"></svg>{{ current.startDate }} → {{ current.endDate }}</span>
+        <span><svg uiIcon="kanban"></svg>{{ current.storyCount }} stories</span>
+        @if (current.status === 'ACTIVE' && timeline(); as time) {
+          <span><svg uiIcon="calendar-clock"></svg>{{ time.remaining }} jour{{ time.remaining > 1 ? 's' : '' }} restant{{ time.remaining > 1 ? 's' : '' }}</span>
+        }
+      </div>
+
+      @if (burndownPaths(); as paths) {
+        <figure class="burndown" aria-label="Burndown du sprint">
+          <figcaption>
+            <span>Burndown</span>
+            <span class="legend"><i class="l-real"></i>Reste réel <i class="l-ideal"></i>Idéal</span>
+          </figcaption>
+          <svg viewBox="0 0 300 92" preserveAspectRatio="none" role="img" aria-label="Reste à faire par jour comparé à la courbe idéale">
+            <defs>
+              <linearGradient id="bd-fill" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stop-color="#5B5BD6" stop-opacity=".22" />
+                <stop offset="100%" stop-color="#5B5BD6" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <line x1="0" x2="300" y1="86" y2="86" class="axis" />
+            <path [attr.d]="paths.ideal" class="ideal" />
+            @if (paths.area) { <path [attr.d]="paths.area" fill="url(#bd-fill)" /> }
+            <path [attr.d]="paths.actual" class="actual" />
+            @if (paths.last) { <circle [attr.cx]="paths.last.x" [attr.cy]="paths.last.y" r="3.5" class="dot" /> }
+          </svg>
+        </figure>
+      }
+    } @else {
+      <ui-empty-state [icon]="'kanban'" heading="Aucun sprint en cours"
+                      message="Planifiez un sprint pour suivre ici son avancement et son burndown." compact>
+        <a class="btn btn-primary btn-sm" routerLink="/scrum/planning">Planifier un sprint</a>
+      </ui-empty-state>
+    }
+  </section>
+
+  <!-- Alertes intelligentes -->
+  <section class="ai-surface alerts" aria-labelledby="alerts-title">
+    <header class="block-head">
+      <div class="ai-head">
+        <span class="ai-icon" aria-hidden="true"><svg uiIcon="sparkles"></svg></span>
+        <div>
+          <h2 id="alerts-title" class="section-title">Alertes intelligentes</h2>
+          <p class="section-subtitle">Retards et surcharges détectés automatiquement</p>
+        </div>
+      </div>
+      <ui-ai-badge />
+    </header>
+
+    <div class="alert-list">
+      @if (alertsLoading()) {
+        @for (row of [1, 2]; track row) {
+          <div class="alert-skel"><ui-skeleton width="32px" height="32px" radius="8px" /><div class="grow"><ui-skeleton width="60%" height="12px" /><ui-skeleton width="90%" height="10px" /></div></div>
+        }
+      } @else if (alertsError()) {
+        <div class="callout callout-danger"><svg uiIcon="octagon-exclamation-point"></svg>{{ alertsError() }}</div>
+      } @else {
+        @for (alert of alerts(); track $index) {
+          <a class="alert" [class.critical]="alert.severity === 'CRITICAL'" [routerLink]="alertLink(alert)">
+            <span class="alert-icon">
+              @if (alert.severity === 'CRITICAL') { <svg uiIcon="octagon-exclamation-point"></svg> } @else { <svg uiIcon="triangle-exclamation-point"></svg> }
+            </span>
+            <span class="alert-text">
+              <span class="alert-top">
+                <strong>{{ alert.title }}</strong>
+                <span class="badge" [class.badge-danger]="alert.severity === 'CRITICAL'" [class.badge-warning]="alert.severity !== 'CRITICAL'">
+                  {{ alert.severity === 'CRITICAL' ? 'Critique' : 'Attention' }}
+                </span>
+              </span>
+              <span class="alert-msg">{{ alert.message }}</span>
+              <small>{{ alert.projectName }} · {{ alert.type === 'LATE_SPRINT' ? 'Voir le board' : 'Voir la capacité' }}</small>
+            </span>
+            <svg uiIcon="arrow-right" class="chev" aria-hidden="true"></svg>
+          </a>
+        } @empty {
+          <div class="all-good">
+            <span class="ok-icon"><svg uiIcon="shield-check"></svg></span>
+            <strong>Tout est sous contrôle</strong>
+            <p>Aucun sprint en retard ni membre surchargé.</p>
+          </div>
+        }
+      }
+    </div>
+  </section>
+</div>
+
+<div class="grid-bottom">
+  <!-- Projets récents -->
+  <section class="card projects" aria-labelledby="projects-title">
+    <header class="block-head pad">
+      <div>
+        <h2 id="projects-title" class="section-title">Projets récents</h2>
+        <p class="section-subtitle">Vue d’ensemble de vos projets</p>
+      </div>
+      <a routerLink="/projects" class="link">Voir tout <svg uiIcon="arrow-right" [size]="14"></svg></a>
+    </header>
+
+    @if (isLoading()) {
+      @for (row of [1, 2, 3]; track row) {
+        <div class="project-row"><div class="grow"><ui-skeleton width="45%" height="14px" /><ui-skeleton width="70%" height="12px" /></div><ui-skeleton width="140px" height="8px" radius="999px" /></div>
+      }
+    } @else {
+      @for (project of projects().slice(0, 5); track project.id) {
+        <a class="project-row" routerLink="/projects">
+          <span class="project-main">
+            <span class="project-name">{{ project.name }}</span>
+            <span class="project-desc">{{ project.description || 'Aucune description' }}</span>
+          </span>
+          <ui-status-badge kind="project" [value]="project.status" />
+          <span class="project-progress">
+            <ui-progress-bar [value]="project.progress" [tone]="(project.progress) >= 100 ? 'success' : 'primary'" />
+            <span class="pct">{{ project.progress }} %</span>
+          </span>
+          <span class="project-meta" [uiTooltip]="(project.tasks ?? 0) + ' tâches · ' + (project.subtasks ?? 0) + ' sous-tâches'">
+            <svg uiIcon="calendar-days"></svg>{{ project.endDate || 'Sans échéance' }}
+          </span>
+        </a>
+      } @empty {
+        @if (!errorMessage()) {
+          <ui-empty-state [icon]="'folder-kanban'" heading="Aucun projet pour l’instant"
+                          message="Créez votre premier projet ou importez un cahier des charges pour générer un plan avec l’IA." compact>
+            <a class="btn btn-primary btn-sm" routerLink="/projects"><svg uiIcon="plus"></svg> Nouveau projet</a>
+          </ui-empty-state>
+        }
+      }
+    }
+  </section>
+
+  <!-- Accès rapide -->
+  <section class="card card-pad quick" aria-labelledby="quick-title">
+    <h2 id="quick-title" class="section-title">Accès rapide</h2>
+    <div class="quick-grid">
+      @for (link of quickLinks; track link.route) {
+        <a class="quick-link" [routerLink]="link.route">
+          <span class="quick-icon"><svg [uiIcon]="link.icon"></svg></span>
+          <span>{{ link.label }}</span>
+        </a>
+      }
+    </div>
+  </section>
+</div>

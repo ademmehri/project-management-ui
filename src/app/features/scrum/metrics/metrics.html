@@ -1,0 +1,101 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Indicateurs Scrum</h1>
+    <p class="page-subtitle">Burndown, vélocité et taux de complétion (une story compte à son acceptation par le PO).</p>
+  </div>
+  <div class="page-actions">
+    <app-project-picker />
+  </div>
+</header>
+
+@if (errorMessage()) {
+  <div class="callout callout-danger mb" role="alert"><svg uiIcon="octagon-exclamation-point"></svg><span>{{ errorMessage() }}</span></div>
+}
+
+@if (metrics(); as data) {
+  <section class="kpis" aria-label="Indicateurs clés">
+    <div class="kpi">
+      <span class="kpi-icon"><svg uiIcon="gauge"></svg></span>
+      <div><strong>{{ data.averageVelocity ?? '—' }}<small>{{ data.averageVelocity !== null ? ' pts' : '' }}</small></strong>
+        <span>vélocité moyenne · 3 derniers sprints clôturés</span></div>
+    </div>
+    <div class="kpi">
+      <span class="kpi-icon green"><svg uiIcon="circle-check"></svg></span>
+      <div class="grow"><strong>{{ percent(data.completionRate) }}</strong><span>taux de complétion (sprints clôturés)</span>
+        @if (data.completionRate !== null) {
+          <ui-progress-bar [value]="data.completionRate * 100" tone="auto" class="kpi-bar" />
+        }
+      </div>
+    </div>
+    <div class="kpi">
+      <span class="kpi-icon violet"><svg uiIcon="list-ordered"></svg></span>
+      <div><strong>{{ data.backlogPoints }}<small> pts</small></strong><span>dans le backlog · {{ data.backlogStories }} stories</span></div>
+    </div>
+  </section>
+}
+
+<div class="charts">
+  <section class="card card-pad chart-card" aria-labelledby="burndown-title">
+    <header class="chart-header">
+      <div>
+        <h2 id="burndown-title" class="section-title">Burndown</h2>
+        @if (burndown(); as bd) { <p class="section-subtitle">{{ bd.sprintName }} · {{ bd.totalPoints }} points engagés</p> }
+      </div>
+      <app-sprint-picker [statuses]="['ACTIVE', 'CLOSED']" [(sprint)]="sprint" />
+    </header>
+    @if (burndownConfig(); as config) {
+      <ui-tabs [tabs]="viewTabs" [(active)]="burndownView" ariaLabel="Affichage du burndown" />
+      @if (burndownView() === 'chart') {
+        <div class="chart" role="img" [attr.aria-label]="'Burndown de ' + burndown()!.sprintName">
+          <canvas baseChart [type]="config.type" [data]="config.data" [options]="config.options"></canvas>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Jour</th><th>Reste idéal</th><th>Reste réel</th></tr></thead>
+            <tbody>
+              @for (point of burndown()!.points; track point.date) {
+                <tr><td>{{ point.date }}</td><td>{{ point.ideal }}</td><td>{{ point.remaining ?? '—' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else {
+      <ui-empty-state icon="chart-line" heading="Pas encore de burndown" message="Le burndown apparaît dès qu’un sprint est démarré." compact />
+    }
+  </section>
+
+  <section class="card card-pad chart-card" aria-labelledby="velocity-title">
+    <header class="chart-header">
+      <div>
+        <h2 id="velocity-title" class="section-title">Vélocité par sprint</h2>
+        <p class="section-subtitle">Points engagés au démarrage et acceptés par le PO</p>
+      </div>
+    </header>
+    @if (velocityConfig(); as config) {
+      <ui-tabs [tabs]="viewTabs" [(active)]="velocityView" ariaLabel="Affichage de la vélocité" />
+      @if (velocityView() === 'chart') {
+        <div class="chart" role="img" aria-label="Points engagés et acceptés par sprint">
+          <canvas baseChart [type]="config.type" [data]="config.data" [options]="config.options"></canvas>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Sprint</th><th>Statut</th><th>Engagés</th><th>Acceptés</th><th>Complétion</th></tr></thead>
+            <tbody>
+              @for (row of metrics()!.sprints; track row.sprintId) {
+                <tr>
+                  <td>{{ row.name }}</td><td>{{ statusLabels[row.status] }}</td><td>{{ row.committedPoints }}</td>
+                  <td>{{ row.completedPoints }}</td><td>{{ percent(row.completionRate) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else {
+      <ui-empty-state icon="chart-column" heading="Pas encore de vélocité" message="Elle apparaîtra après le premier sprint démarré." compact />
+    }
+  </section>
+</div>

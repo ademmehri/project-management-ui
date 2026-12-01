@@ -1,0 +1,97 @@
+<main class="login-page">
+  <!-- Panneau de marque -->
+  <section class="brand-panel" aria-label="Présentation de ProjectFlow">
+    <div class="glow g1" aria-hidden="true"></div>
+    <div class="glow g2" aria-hidden="true"></div>
+    <div class="grid-bg" aria-hidden="true"></div>
+
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg uiIcon="sparkles"></svg></span>
+      <span class="brand-name">ProjectFlow</span>
+    </div>
+
+    <div class="pitch">
+      <span class="eyebrow"><svg uiIcon="sparkles" aria-hidden="true"></svg> Gestion de projet Scrum propulsée par l’IA</span>
+      <h2>Planifiez moins.<br><span class="ai-text-light">Livrez plus.</span></h2>
+      <ul class="features">
+        @for (feature of features; track feature.title) {
+          <li>
+            <span class="feature-icon" aria-hidden="true"><svg [uiIcon]="feature.icon"></svg></span>
+            <span><strong>{{ feature.title }}</strong><small>{{ feature.text }}</small></span>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <!-- Aperçu décoratif : carte du board avec suggestion IA -->
+    <div class="preview" aria-hidden="true">
+      <div class="preview-card">
+        <div class="preview-top">
+          <span class="preview-title"><svg uiIcon="kanban"></svg> Formulaire de connexion</span>
+          <span class="pts">5</span>
+        </div>
+        <div class="preview-ai">
+          <ui-ai-badge label="Affectation suggérée" />
+          <div class="preview-person">
+            <ui-avatar name="Dina Dev" size="sm" />
+            <span>Dina Dev</span>
+            <ui-progress-bar [value]="86" tone="ai" class="preview-bar" />
+            <strong>86</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Formulaire -->
+  <section class="form-panel">
+    <div class="form-wrap">
+      <div class="mobile-brand">
+        <span class="brand-mark" aria-hidden="true"><svg uiIcon="sparkles"></svg></span>
+        <span>ProjectFlow</span>
+      </div>
+
+      <header class="form-head">
+        <h1>Bon retour parmi nous</h1>
+        <p>Connectez-vous pour retrouver vos projets et vos sprints.</p>
+      </header>
+
+      <form (ngSubmit)="submit()" class="form-stack" novalidate>
+        <ui-field label="Identifiant" for="username">
+          <div class="input-icon">
+            <svg uiIcon="user-round" aria-hidden="true"></svg>
+            <input id="username" name="username" autocomplete="username" placeholder="Votre identifiant"
+                   [(ngModel)]="username" [disabled]="submitting()" [attr.aria-invalid]="errorMessage() ? 'true' : null" autofocus>
+          </div>
+        </ui-field>
+
+        <ui-field label="Mot de passe" for="password">
+          <div class="input-icon password">
+            <svg uiIcon="lock" aria-hidden="true"></svg>
+            <input id="password" name="password" [type]="showPassword() ? 'text' : 'password'" autocomplete="current-password"
+                   placeholder="Votre mot de passe" [(ngModel)]="password" [disabled]="submitting()"
+                   [attr.aria-invalid]="errorMessage() ? 'true' : null">
+            <button type="button" class="reveal" (click)="showPassword.set(!showPassword())"
+                    [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+                    [attr.aria-pressed]="showPassword()">
+              @if (showPassword()) { <svg uiIcon="eye-off"></svg> } @else { <svg uiIcon="eye"></svg> }
+            </button>
+          </div>
+        </ui-field>
+
+        @if (errorMessage()) {
+          <div class="callout callout-danger" role="alert">
+            <svg uiIcon="circle-exclamation-point" aria-hidden="true"></svg>
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <button uiButton variant="primary" type="submit" block [loading]="submitting()" class="submit">
+          <svg uiIcon="log-in"></svg> Se connecter
+        </button>
+      </form>
+
+      <p class="foot">Accès réservé aux membres de l’organisation.</p>
+    </div>
+  </section>
+</main>

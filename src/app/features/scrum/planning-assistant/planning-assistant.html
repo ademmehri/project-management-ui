@@ -1,0 +1,79 @@
+<section class="assistant ai-surface" aria-labelledby="assistant-title">
+  <header class="assistant-header">
+    <div class="ai-head">
+      <span class="ai-icon" aria-hidden="true"><svg uiIcon="sparkles"></svg></span>
+      <div>
+        <h2 id="assistant-title" class="section-title">Planification assistée <ui-ai-badge /></h2>
+        <p class="section-subtitle">Stories du backlog par priorité puis rang, dépendances respectées, jusqu’à l’objectif :
+          le plus petit entre la capacité réelle et la vélocité des 3 derniers sprints.</p>
+      </div>
+    </div>
+    <button uiButton [variant]="suggestion() ? 'secondary' : 'ai'" [loading]="loading()" (click)="propose()">
+      <svg [uiIcon]="suggestion() ? 'refresh-cw' : 'wand-sparkles'"></svg> {{ suggestion() ? 'Recalculer' : 'Proposer un contenu' }}
+    </button>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="callout callout-danger"><svg uiIcon="circle-exclamation-point"></svg><span>{{ errorMessage() }}</span></div>
+  }
+
+  @if (loading() && !suggestion()) {
+    <div class="skel">
+      <div class="skel-stats">@for (i of [1, 2, 3, 4]; track i) { <ui-skeleton height="56px" radius="12px" /> }</div>
+      @for (i of [1, 2, 3]; track i) { <ui-skeleton height="48px" radius="8px" /> }
+    </div>
+  }
+
+  @if (suggestion(); as result) {
+    <div class="stats-row">
+      <div><strong>{{ result.capacityPoints }}</strong><span>capacité réelle (pts)</span></div>
+      <div><strong>{{ result.velocityPoints ?? '—' }}</strong>
+        <span>vélocité ({{ result.velocitySprints ? result.velocitySprints + ' sprint(s)' : 'aucun historique' }})</span></div>
+      <div class="target"><strong>{{ result.targetPoints }}</strong><span>objectif retenu (pts)</span></div>
+      <div><strong>{{ result.plannedPoints }} <small>+ {{ selectedPoints() }}</small></strong><span>déjà planifiés + retenus</span></div>
+    </div>
+
+    <h3>Stories proposées <span class="badge badge-neutral badge-count">{{ result.suggested.length }}</span></h3>
+    <div class="list">
+      @for (item of result.suggested; track item.story.id) {
+        <label class="suggestion" [class.checked]="selected().has(item.story.id)">
+          <input type="checkbox" [checked]="selected().has(item.story.id)" [disabled]="!canApply() || applying()"
+                 (change)="toggle(item.story.id)" />
+          <span class="s-text">
+            <strong>{{ item.story.title }}</strong>
+            <small><svg uiIcon="sparkles" [size]="12"></svg>{{ item.reason }}</small>
+          </span>
+          <ui-priority-badge [priority]="item.story.priority" compact />
+          <span class="chip points">{{ item.story.storyPoints }}</span>
+        </label>
+      } @empty {
+        <p class="empty">Aucune story ne peut être ajoutée dans l’objectif.</p>
+      }
+    </div>
+
+    @if (result.skipped.length) {
+      <details class="skipped">
+        <summary><svg uiIcon="chevron-right" class="chev"></svg> Écartées ({{ result.skipped.length }})</summary>
+        <div class="list">
+          @for (item of result.skipped; track item.story.id) {
+            <div class="suggestion muted-row">
+              <svg uiIcon="circle-slash" class="skip-icon"></svg>
+              <span class="s-text"><strong>{{ item.story.title }}</strong><small>{{ item.reason }}</small></span>
+              <span class="chip points" [class.none]="!item.story.storyPoints">{{ item.story.storyPoints ?? '?' }}</span>
+            </div>
+          }
+        </div>
+      </details>
+    }
+
+    <footer class="assistant-footer">
+      @if (canApply()) {
+        <button uiButton variant="primary" [loading]="applying()" [disabled]="selected().size === 0" (click)="apply()">
+          <svg uiIcon="check"></svg> Valider et ajouter {{ selected().size }} story(s) au sprint
+        </button>
+      } @else {
+        <p class="muted"><svg uiIcon="lock" [size]="14"></svg> Seul le Product Owner valide la proposition.</p>
+      }
+    </footer>
+  }
+</section>

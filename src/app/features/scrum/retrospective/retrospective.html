@@ -1,0 +1,112 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Rétrospective</h1>
+    <p class="page-subtitle">Inspecter le sprint écoulé et décider des améliorations pour le suivant.</p>
+  </div>
+  <div class="page-actions">
+    <app-project-picker />
+    <app-sprint-picker [statuses]="['ACTIVE', 'CLOSED']" [(sprint)]="sprint" />
+  </div>
+</header>
+
+@if (errorMessage()) {
+  <div class="callout callout-danger mb" role="alert"><svg uiIcon="octagon-exclamation-point"></svg><span>{{ errorMessage() }}</span></div>
+}
+
+@if (!sprint()) {
+  <div class="card"><ui-empty-state icon="rotate-ccw" heading="Aucun sprint démarré ou clôturé"
+                    message="La rétrospective se tient à la fin d’un sprint." /></div>
+} @else {
+  <section class="kpis">
+    <div class="kpi"><span class="kpi-icon"><svg uiIcon="messages-square"></svg></span>
+      <div><strong>{{ items().length }}</strong><span>contributions</span></div></div>
+    <div class="kpi wide"><span class="kpi-icon green"><svg uiIcon="list-checks"></svg></span>
+      <div class="grow">
+        <ui-progress-bar [value]="actionsDone()" [max]="byCategory().ACTION.length || 1" label="Actions réalisées"
+                         [valueText]="actionsDone() + ' / ' + byCategory().ACTION.length" showValue tone="success" />
+      </div></div>
+  </section>
+
+  @if (canSuggest()) {
+    <section class="ai-panel ai-surface" aria-labelledby="ai-title">
+      <header class="ai-header">
+        <div class="ai-head">
+          <span class="ai-icon" aria-hidden="true"><svg uiIcon="sparkles"></svg></span>
+          <div>
+            <h2 id="ai-title" class="section-title">Rétrospective assistée <ui-ai-badge /></h2>
+            <p class="section-subtitle">Ollama analyse les points, les retours en test, les obstacles du daily et vos remarques.</p>
+          </div>
+        </div>
+        @if (!suggesting()) {
+          <button uiButton [variant]="suggestions() ? 'secondary' : 'ai'" (click)="suggest()">
+            <svg [uiIcon]="suggestions() ? 'refresh-cw' : 'wand-sparkles'"></svg> {{ suggestions() ? 'Relancer' : 'Suggérer des actions' }}
+          </button>
+        }
+      </header>
+
+      @if (suggesting()) {
+        <ui-ai-loader heading="Analyse du sprint" [steps]="retroSteps" [stepSeconds]="12" (cancel)="cancelSuggest()" />
+      } @else if (suggestions(); as result) {
+        @if (result.notice) { <p class="notice"><svg uiIcon="info" [size]="14"></svg>{{ result.notice }}</p> }
+        <div class="ai-actions">
+          @for (action of result.actions; track action.text) {
+            <div class="ai-action">
+              <span class="num">{{ $index + 1 }}</span>
+              <div class="ai-text">
+                <strong>{{ action.text }}</strong>
+                @if (action.reason) { <small><svg uiIcon="sparkles" [size]="12"></svg>{{ action.reason }}</small> }
+              </div>
+              <button uiButton variant="secondary" size="sm" (click)="adopt(action.text)"><svg uiIcon="plus"></svg> Ajouter aux actions</button>
+            </div>
+          } @empty {
+            <p class="all-added"><svg uiIcon="circle-check" [size]="16"></svg> Toutes les actions proposées ont été ajoutées.</p>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <div class="retro-board">
+    @for (column of columns; track column.id) {
+      <section class="column" [attr.data-cat]="column.id" [attr.aria-labelledby]="'col-' + column.id">
+        <header class="col-head">
+          <span class="col-icon"><svg [uiIcon]="column.icon"></svg></span>
+          <div class="grow">
+            <h2 [id]="'col-' + column.id">{{ column.label }}</h2>
+            <p>{{ column.hint }}</p>
+          </div>
+          <span class="count">{{ byCategory()[column.id].length }}</span>
+        </header>
+        <form class="add" (submit)="$event.preventDefault(); add(column.id)">
+          <label class="sr-only" [for]="'retro-' + column.id">{{ column.label }}</label>
+          <textarea [id]="'retro-' + column.id" rows="2" placeholder="Ajouter une contribution…"
+                    [value]="drafts()[column.id]" (input)="setDraft(column.id, $any($event.target).value)"
+                    (keydown.control.enter)="add(column.id)"></textarea>
+          <div class="add-foot">
+            <small>Ctrl + Entrée</small>
+            <button uiButton variant="primary" size="sm" type="submit" [disabled]="busy() || !drafts()[column.id].trim()"><svg uiIcon="plus"></svg> Ajouter</button>
+          </div>
+        </form>
+        <div class="items">
+          @for (item of byCategory()[column.id]; track item.id) {
+            <article class="item" [class.done]="item.done">
+              @if (column.id === 'ACTION') {
+                <input type="checkbox" [checked]="item.done" [disabled]="!canManage(item)" (change)="toggle(item)"
+                       [attr.aria-label]="'Action réalisée : ' + item.text" />
+              }
+              <div class="text">
+                <p>{{ item.text }}</p>
+                <span class="author"><ui-avatar [name]="item.author" size="xs" />{{ item.author }}</span>
+              </div>
+              @if (canManage(item)) {
+                <button type="button" class="remove" (click)="remove(item)" aria-label="Supprimer" uiTooltip="Supprimer"><svg uiIcon="x" [size]="14"></svg></button>
+              }
+            </article>
+          } @empty {
+            <p class="col-empty">Rien pour l’instant.</p>
+          }
+        </div>
+      </section>
+    }
+  </div>
+}

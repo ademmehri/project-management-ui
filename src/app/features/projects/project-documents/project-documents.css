@@ -1,0 +1,26 @@
+:host { display: block; }
+.docs { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--radius-md); background: var(--surface-2); border: 1px dashed var(--border-strong); }
+.docs[data-state='ready'] { border: 1px solid transparent; background: var(--ai-soft) padding-box, var(--ai-gradient) border-box; }
+.docs-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 32px; }
+.docs-title { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+.docs-title svg { width: 14px; height: 14px; }
+
+.status { display: flex; align-items: flex-start; gap: var(--sp-2); font-size: var(--fs-xs); line-height: 1.5; }
+.status svg { width: 14px; height: 14px; margin-top: 2px; flex-shrink: 0; }
+.status.busy { color: var(--ai-text); }
+.status.error { color: var(--danger-text); }
+.status.info { color: var(--text-2); }
+.spinner { width: 14px; height: 14px; margin-top: 2px; flex-shrink: 0; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: pf-spin .7s linear infinite; }
+
+.requirements { display: flex; flex-direction: column; gap: 6px; }
+.req-count { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--success-text); }
+.req-count svg { width: 14px; height: 14px; }
+ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+li { display: flex; gap: 6px; font-size: var(--fs-xs); color: var(--text-2); line-height: 1.45; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ref { font-weight: 600; color: var(--ai-text); margin-right: 4px; }
+small { font-size: var(--fs-xs); color: var(--text-3); }
+
+.docs-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.upload { cursor: pointer; }
+.upload:focus-within { box-shadow: var(--focus-ring); }
+.upload.is-disabled { opacity: .55; pointer-events: none; }

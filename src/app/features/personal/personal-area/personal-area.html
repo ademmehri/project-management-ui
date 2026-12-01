@@ -1,0 +1,52 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Espace personnel</h1>
+    <p class="page-subtitle">Votre profil, vos sous-tâches et votre planning.</p>
+  </div>
+</header>
+
+@if (user(); as currentUser) {
+  <section class="card profile">
+    <div class="cover" aria-hidden="true"></div>
+    <div class="identity">
+      <ui-avatar [name]="currentUser.displayName" size="xl" class="big-avatar" />
+      <div class="who">
+        <h2>{{ currentUser.displayName }}</h2>
+        <div class="meta">
+          <ui-status-badge kind="role" [value]="currentUser.role" [dot]="false" />
+          <span class="username"><svg uiIcon="at-sign" [size]="14"></svg>{{ currentUser.username }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  @if (profile()) {
+    <section class="shortcuts">
+      <a class="shortcut card card-hover" routerLink="/personal/tasks">
+        <span class="s-icon"><svg uiIcon="square-check-big"></svg></span>
+        <span class="s-text"><strong>Mes sous-tâches</strong><small>Démarrer, soumettre, valider : vos actions du workflow.</small></span>
+        <svg uiIcon="arrow-right" class="s-arrow"></svg>
+      </a>
+      <a class="shortcut card card-hover" routerLink="/personal/planning">
+        <span class="s-icon violet"><svg uiIcon="calendar-clock"></svg></span>
+        <span class="s-text"><strong>Mon planning</strong><small>Vos échéances semaine par semaine.</small></span>
+        <svg uiIcon="arrow-right" class="s-arrow"></svg>
+      </a>
+    </section>
+  } @else {
+    <div class="callout callout-info"><svg uiIcon="info"></svg>
+      <span>Votre rôle ne dispose pas d’un espace de travail personnel : utilisez le tableau de bord et les pages de gestion du projet.</span></div>
+    <section class="shortcuts">
+      <a class="shortcut card card-hover" routerLink="/dashboard">
+        <span class="s-icon"><svg uiIcon="layout-dashboard"></svg></span>
+        <span class="s-text"><strong>Tableau de bord</strong><small>Vue d’ensemble des projets et du sprint.</small></span>
+        <svg uiIcon="arrow-right" class="s-arrow"></svg>
+      </a>
+      <a class="shortcut card card-hover" routerLink="/scrum/board">
+        <span class="s-icon violet"><svg uiIcon="kanban"></svg></span>
+        <span class="s-text"><strong>Scrum board</strong><small>Avancement des stories du sprint.</small></span>
+        <svg uiIcon="arrow-right" class="s-arrow"></svg>
+      </a>
+    </section>
+  }
+}

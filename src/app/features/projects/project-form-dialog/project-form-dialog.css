@@ -1,0 +1,8 @@
+:host { display: contents; }
+.form { display: flex; flex-direction: column; gap: var(--sp-6); }
+.block { display: flex; flex-direction: column; gap: var(--sp-4); }
+.block-title { font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; padding-bottom: var(--sp-2); border-bottom: 1px solid var(--border); }
+.field-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) {
+  .field-row.three { grid-template-columns: 1fr; }
+}

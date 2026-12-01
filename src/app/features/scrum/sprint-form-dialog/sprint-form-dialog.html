@@ -1,0 +1,26 @@
+<ui-modal [heading]="sprint() ? 'Modifier le sprint' : 'Nouveau sprint'" subtitle="Objectif et dates du sprint."
+          icon="calendar-range" [width]="520" [disableClose]="saving()" (closed)="closed.emit()">
+  <form id="sprint-form" class="form-stack" (ngSubmit)="save()" novalidate>
+    <ui-field label="Nom" for="sprint-name" required>
+      <input id="sprint-name" name="name" [(ngModel)]="form.name" required autofocus />
+    </ui-field>
+    <ui-field label="Objectif du sprint" for="sprint-goal" hint="Une phrase claire que toute l’équipe peut retenir.">
+      <textarea id="sprint-goal" name="goal" rows="3" [(ngModel)]="form.goal" placeholder="Ce que l’équipe s’engage à livrer"></textarea>
+    </ui-field>
+    <div class="field-row">
+      <ui-field label="Début" for="sprint-start" required>
+        <ui-date-field inputId="sprint-start" name="startDate" [(ngModel)]="form.startDate" [clearable]="false" />
+      </ui-field>
+      <ui-field label="Fin" for="sprint-end" required>
+        <ui-date-field inputId="sprint-end" name="endDate" [(ngModel)]="form.endDate" [min]="form.startDate" [clearable]="false" />
+      </ui-field>
+    </div>
+    @if (errorMessage()) {
+      <div class="callout callout-danger" role="alert"><svg uiIcon="circle-exclamation-point"></svg><span>{{ errorMessage() }}</span></div>
+    }
+  </form>
+  <ng-container modal-footer>
+    <button uiButton variant="secondary" [disabled]="saving()" (click)="closed.emit()">Annuler</button>
+    <button uiButton variant="primary" type="submit" form="sprint-form" [loading]="saving()"><svg uiIcon="check"></svg> Enregistrer</button>
+  </ng-container>
+</ui-modal>

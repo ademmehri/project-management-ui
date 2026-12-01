@@ -1,0 +1,60 @@
+<ui-modal [heading]="project() ? 'Modifier le projet' : 'Nouveau projet'"
+          subtitle="Informations générales et équipe Scrum du projet."
+          icon="folder-kanban" [width]="680" [disableClose]="isSaving()" (closed)="close()">
+  <form id="project-form" class="form" (ngSubmit)="save()" novalidate>
+    <section class="block">
+      <h3 class="block-title">Informations</h3>
+      <ui-field label="Nom du projet" for="project-name" required [error]="nameError()">
+        <input id="project-name" name="name" [(ngModel)]="form.name" required maxlength="150"
+               placeholder="Ex : Application de gestion des congés" [attr.aria-invalid]="nameError() ? 'true' : null" autofocus>
+      </ui-field>
+
+      <ui-field label="Description" for="project-description" hint="Contexte, objectifs, périmètre…">
+        <textarea id="project-description" name="description" [(ngModel)]="form.description" rows="3"
+                  placeholder="Décrivez l’objectif du projet"></textarea>
+      </ui-field>
+
+      <div class="field-row three">
+        <ui-field label="Date de début" for="project-start">
+          <ui-date-field inputId="project-start" name="startDate" [(ngModel)]="form.startDate" />
+        </ui-field>
+        <ui-field label="Date de fin" for="project-end">
+          <ui-date-field inputId="project-end" name="endDate" [(ngModel)]="form.endDate" [min]="form.startDate || null" />
+        </ui-field>
+        <ui-field label="Statut" for="project-status">
+          <ui-select inputId="project-status" name="status" [options]="statusOptions" [(ngModel)]="form.status" />
+        </ui-field>
+      </div>
+    </section>
+
+    <section class="block">
+      <h3 class="block-title">Équipe Scrum</h3>
+      <div class="field-row">
+        <ui-field label="Product Owner" for="project-po">
+          <ui-select inputId="project-po" name="productOwnerId" [options]="personOptions()" [(ngModel)]="form.productOwnerId"
+                     searchable nullLabel="Aucun" placeholder="Choisir le Product Owner" emptyLabel="Aucun employé actif" />
+        </ui-field>
+        <ui-field label="Scrum Master" for="project-sm">
+          <ui-select inputId="project-sm" name="scrumMasterId" [options]="personOptions()" [(ngModel)]="form.scrumMasterId"
+                     searchable nullLabel="Aucun" placeholder="Choisir le Scrum Master" emptyLabel="Aucun employé actif" />
+        </ui-field>
+      </div>
+
+      <ui-field label="Équipe de développement" hint="Recherchez par nom ou par rôle ; retirez un membre depuis sa puce.">
+        <ui-member-picker name="memberIds" [members]="members()" [(ngModel)]="form.memberIds"
+                          ariaLabel="Équipe de développement" emptyLabel="Aucun employé actif disponible." />
+      </ui-field>
+    </section>
+
+    @if (errorMessage() && !nameError()) {
+      <div class="callout callout-danger" role="alert"><svg uiIcon="circle-exclamation-point"></svg><span>{{ errorMessage() }}</span></div>
+    }
+  </form>
+
+  <ng-container modal-footer>
+    <button uiButton variant="secondary" [disabled]="isSaving()" (click)="close()">Annuler</button>
+    <button uiButton variant="primary" type="submit" form="project-form" [loading]="isSaving()">
+      <svg uiIcon="check"></svg> {{ project() ? 'Enregistrer les modifications' : 'Créer le projet' }}
+    </button>
+  </ng-container>
+</ui-modal>

@@ -1,0 +1,120 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Tâches</h1>
+    <p class="page-subtitle">Les tâches (epics) de vos projets.</p>
+  </div>
+  <div class="page-actions">
+    <button uiButton variant="primary" *appHasRole="['PRODUCT_OWNER']" (click)="openCreateModal()"><svg uiIcon="plus"></svg> Nouvelle tâche</button>
+  </div>
+</header>
+
+@if (errorMessage() && !showModal()) {
+  <div class="callout callout-danger mb" role="alert"><svg uiIcon="octagon-exclamation-point"></svg><span>{{ errorMessage() }}</span></div>
+}
+
+<section class="card">
+  <div class="toolbar">
+    <label class="input-icon search">
+      <svg uiIcon="search"></svg>
+      <input type="search" placeholder="Rechercher une tâche…" aria-label="Rechercher une tâche"
+             [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
+    </label>
+    <select aria-label="Projet" [ngModel]="selectedProject()" (ngModelChange)="selectedProject.set($event)">
+      <option value="">Tous les projets</option>
+      @for (project of projects(); track project.id) { <option [value]="project.id">{{ project.name }}</option> }
+    </select>
+    <select aria-label="Statut" [ngModel]="selectedStatus()" (ngModelChange)="selectedStatus.set($event)">
+      <option value="">Tous les statuts</option>
+      @for (status of statuses; track status.value) { <option [value]="status.value">{{ status.label }}</option> }
+    </select>
+    <span class="count">{{ filteredTasks().length }} / {{ tasks().length }} tâche(s)</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Tâche</th><th>Projet</th><th>Durée</th><th>Période</th><th>Priorité</th><th>Statut</th><th>Progression</th><th class="right">Actions</th></tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          @for (i of [1, 2, 3, 4]; track i) {
+            <tr><td colspan="8"><ui-skeleton height="36px" /></td></tr>
+          }
+        } @else {
+          @for (task of filteredTasks(); track task.id) {
+            <tr>
+              <td class="main"><strong>{{ task.title }}</strong>@if (task.description) { <small>{{ task.description }}</small> }</td>
+              <td><span class="project"><svg uiIcon="folder-kanban"></svg>{{ projectName(task.projectId) }}</span></td>
+              <td class="num">{{ task.estimatedDuration }} h</td>
+              <td class="dates">{{ task.startDate || '—' }}<br><small>→ {{ task.endDate || '—' }}</small></td>
+              <td><ui-priority-badge [priority]="task.priority" /></td>
+              <td><ui-status-badge kind="task" [value]="task.status" /></td>
+              <td class="progress"><ui-progress-bar [value]="task.progress" [tone]="task.progress >= 100 ? 'success' : 'primary'" /><span>{{ task.progress }} %</span></td>
+              <td class="right">
+                <div class="actions" *appHasRole="['PRODUCT_OWNER']">
+                  <button uiButton variant="ghost" size="sm" iconOnly uiTooltip="Modifier" [attr.aria-label]="'Modifier ' + task.title" (click)="editTask(task)"><svg uiIcon="pencil"></svg></button>
+                  <button uiButton variant="ghost" size="sm" iconOnly class="danger-icon" uiTooltip="Supprimer" [attr.aria-label]="'Supprimer ' + task.title" (click)="deleteTask(task.id)"><svg uiIcon="trash"></svg></button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8">
+              <ui-empty-state icon="list-todo" [heading]="tasks().length ? 'Aucune tâche ne correspond' : 'Aucune tâche'"
+                              [message]="tasks().length ? 'Modifiez la recherche ou les filtres.' : 'Les tâches sont créées ici ou générées par l’IA depuis le cahier des charges.'" compact />
+            </td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (showModal()) {
+  <ui-modal [heading]="editingTaskId === null ? 'Nouvelle tâche' : 'Modifier la tâche'" icon="list-todo" [width]="600"
+            [disableClose]="isSaving()" (closed)="closeModal()">
+    <form id="task-form" class="form-stack" (ngSubmit)="saveTask()" novalidate>
+      <ui-field label="Titre" for="task-title" required>
+        <input id="task-title" type="text" name="title" [(ngModel)]="newTask.title" required autofocus />
+      </ui-field>
+      <ui-field label="Description" for="task-description">
+        <textarea id="task-description" name="description" [(ngModel)]="newTask.description" rows="3"></textarea>
+      </ui-field>
+      <ui-field label="Projet" for="task-project" required [hint]="editingTaskId !== null ? 'Le projet ne peut pas être changé lors de la modification.' : undefined">
+        <select id="task-project" name="project" [(ngModel)]="selectedProjectForForm" [disabled]="editingTaskId !== null" required>
+          <option value="">Sélectionner un projet</option>
+          @for (project of projects(); track project.id) { <option [value]="project.id">{{ project.name }}</option> }
+        </select>
+      </ui-field>
+      <div class="field-row">
+        <ui-field label="Durée estimée (heures)" for="task-duration">
+          <input id="task-duration" type="number" name="estimatedDuration" [(ngModel)]="newTask.estimatedDuration" min="1" />
+        </ui-field>
+        <ui-field label="Priorité" for="task-priority">
+          <select id="task-priority" name="priority" [(ngModel)]="newTask.priority">
+            @for (priority of priorities; track priority.value) { <option [value]="priority.value">{{ priority.label }}</option> }
+          </select>
+        </ui-field>
+      </div>
+      <div class="field-row">
+        <ui-field label="Date de début" for="task-start">
+          <ui-date-field inputId="task-start" name="startDate" [(ngModel)]="newTask.startDate" />
+        </ui-field>
+        <ui-field label="Date de fin" for="task-end">
+          <ui-date-field inputId="task-end" name="endDate" [(ngModel)]="newTask.endDate" [min]="newTask.startDate || null" />
+        </ui-field>
+      </div>
+      <ui-field label="Statut" for="task-status">
+        <select id="task-status" name="status" [(ngModel)]="newTask.status">
+          @for (status of statuses; track status.value) { <option [value]="status.value">{{ status.label }}</option> }
+        </select>
+      </ui-field>
+      @if (errorMessage()) {
+        <div class="callout callout-danger" role="alert"><svg uiIcon="circle-exclamation-point"></svg><span>{{ errorMessage() }}</span></div>
+      }
+    </form>
+    <ng-container modal-footer>
+      <button uiButton variant="secondary" [disabled]="isSaving()" (click)="closeModal()">Annuler</button>
+      <button uiButton variant="primary" type="submit" form="task-form" [loading]="isSaving()"><svg uiIcon="check"></svg> Enregistrer</button>
+    </ng-container>
+  </ui-modal>
+}

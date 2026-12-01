@@ -1,0 +1,126 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Scrum board</h1>
+    <p class="page-subtitle">Faites glisser une story vers l’étape suivante. Les colonnes non autorisées restent fermées.</p>
+  </div>
+  <div class="page-actions">
+    <app-project-picker />
+    @if (sprints().length) {
+      <div class="sprint-picker">
+        <span class="label">Sprint</span>
+        <ui-select [options]="sprintOptions()" [ngModel]="sprintId()" (ngModelChange)="selectSprint($event)" ariaLabel="Sprint affiché" />
+      </div>
+    }
+  </div>
+</header>
+
+@if (errorMessage()) {
+  <div class="callout callout-danger mb" role="alert"><svg uiIcon="octagon-exclamation-point"></svg><span>{{ errorMessage() }}</span></div>
+}
+
+@if (sprints().length === 0 && !loading()) {
+  <div class="card">
+    <ui-empty-state icon="kanban" heading="Aucun sprint" message="Créez un sprint et composez son contenu depuis le Sprint Planning.">
+      <a class="btn btn-primary btn-sm" routerLink="/scrum/planning">Ouvrir le Sprint Planning</a>
+    </ui-empty-state>
+  </div>
+} @else if (sprint(); as current) {
+  <section class="card card-pad summary">
+    <div class="summary-main">
+      <div class="title-row">
+        <h2>{{ current.name }}</h2>
+        <ui-status-badge kind="sprint" [value]="current.status" />
+      </div>
+      @if (current.goal) { <p class="goal"><svg uiIcon="flag"></svg>{{ current.goal }}</p> }
+    </div>
+    <div class="summary-progress">
+      <ui-progress-bar [value]="donePoints()" [max]="totalPoints() || 1" label="Points acceptés par le PO"
+                       [valueText]="donePoints() + ' / ' + totalPoints() + ' pts'" showValue [height]="8"
+                       [tone]="totalPoints() && donePoints() === totalPoints() ? 'success' : 'primary'" />
+    </div>
+  </section>
+
+  @if (locked()) {
+    <div class="callout callout-warning mb"><svg uiIcon="lock"></svg><span>Ce sprint n’est pas en cours : le board est en lecture seule.</span></div>
+  }
+
+  <div class="board" cdkDropListGroup [class.is-dragging]="!!dragging()">
+    @for (column of columns; track column.id) {
+      <section class="column" [style.--stage]="stageColors[column.id]"
+               [class.can-drop]="dragging() && dragging()!.column !== column.id && allowed(dragging()!, column.id)"
+               [class.cannot-drop]="dragging() && dragging()!.column !== column.id && !allowed(dragging()!, column.id)"
+               [attr.aria-label]="column.label">
+        <header class="col-head">
+          <span class="dot" aria-hidden="true"></span>
+          <div class="col-title">
+            <h2>{{ column.label }}</h2>
+            <span class="pts">{{ columnPoints(column.id) }} pts</span>
+          </div>
+          <span class="count" [attr.aria-label]="cardsByColumn()[column.id].length + ' carte(s)'">{{ cardsByColumn()[column.id].length }}</span>
+        </header>
+
+        <div class="cards" cdkDropList [cdkDropListData]="column.id" [cdkDropListEnterPredicate]="enterPredicate"
+             [cdkDropListSortingDisabled]="true" (cdkDropListDropped)="drop($event)">
+          @if (loading() && !cards().length) {
+            <ui-skeleton height="88px" radius="10px" /><ui-skeleton height="88px" radius="10px" />
+          }
+          @for (card of cardsByColumn()[column.id]; track card.story.id) {
+            <article class="card-item" cdkDrag [cdkDragData]="card" [cdkDragDisabled]="!canDrag(card)"
+                     [class.draggable]="canDrag(card)" [class.accepted]="card.story.acceptedAt"
+                     (cdkDragStarted)="dragging.set(card)" (cdkDragEnded)="dragging.set(null)">
+              <div class="card-top">
+                <span class="card-title">{{ card.story.title }}</span>
+                <span class="chip points" [class.none]="!card.story.storyPoints">{{ card.story.storyPoints ?? '?' }}</span>
+              </div>
+              <div class="card-bottom">
+                <ui-priority-badge [priority]="card.story.priority" compact />
+                <span class="assignees">
+                  @for (assignment of card.assignments; track assignment.id) {
+                    <ui-avatar [name]="assignment.employeeName" size="sm"
+                               [uiTooltip]="assignment.employeeName + ' · ' + (roleLabels[assignment.role] ?? assignment.role)" />
+                  } @empty {
+                    <span class="unassigned" uiTooltip="Aucune affectation"><svg uiIcon="user-round" [size]="14"></svg></span>
+                  }
+                </span>
+              </div>
+              @if (column.id === 'DONE') {
+                @if (card.story.acceptedAt) {
+                  <span class="accepted-tag"><svg uiIcon="circle-check" [size]="14"></svg> Acceptée par le PO</span>
+                } @else {
+                  <span class="pending-tag"><svg uiIcon="clock" [size]="14"></svg> En attente d’acceptation</span>
+                  @if (canAccept(card)) {
+                    <div class="card-actions">
+                      <button uiButton variant="success-soft" size="sm" [disabled]="busy()" (click)="accept(card)"><svg uiIcon="check"></svg> Accepter</button>
+                      <button uiButton variant="danger-soft" size="sm" [disabled]="busy()" (click)="askReject(card)"><svg uiIcon="x"></svg> Rejeter</button>
+                    </div>
+                  }
+                }
+              }
+            </article>
+          } @empty {
+            @if (!loading()) {
+              <div class="col-empty">
+                @if (dragging() && allowed(dragging()!, column.id) && dragging()!.column !== column.id) {
+                  <svg uiIcon="arrow-down-to-line"></svg> Déposer ici
+                } @else {
+                  Aucune story
+                }
+              </div>
+            }
+          }
+        </div>
+        @if (dragging() && dragging()!.column !== column.id && !allowed(dragging()!, column.id)) {
+          <div class="forbidden" aria-hidden="true"><svg uiIcon="ban"></svg></div>
+        }
+      </section>
+    }
+  </div>
+} @else if (loading()) {
+  <div class="board">@for (column of columns; track column.id) { <div class="column"><ui-skeleton height="24px" /><ui-skeleton height="88px" radius="10px" /></div> }</div>
+}
+
+@if (pending(); as action) {
+  <app-comment-dialog [title]="action.title" placeholder="Expliquez ce qui doit être corrigé"
+                      [confirmLabel]="action.kind === 'reject' ? 'Rejeter' : 'Renvoyer'"
+                      (confirmed)="confirmComment($event)" (closed)="pending.set(null); load()" />
+}

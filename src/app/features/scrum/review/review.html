@@ -1,0 +1,83 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Sprint Review</h1>
+    <p class="page-subtitle">Le Product Owner accepte les stories qui respectent la Definition of Done ou les renvoie dans le backlog.</p>
+  </div>
+  <div class="page-actions">
+    <app-project-picker />
+    <app-sprint-picker [statuses]="['ACTIVE', 'CLOSED']" [(sprint)]="sprint" />
+  </div>
+</header>
+
+@if (errorMessage()) {
+  <div class="callout callout-danger mb" role="alert"><svg uiIcon="octagon-exclamation-point"></svg><span>{{ errorMessage() }}</span></div>
+}
+
+@if (!sprint()) {
+  <div class="card"><ui-empty-state icon="presentation" heading="Aucun sprint à revoir"
+                    message="La revue porte sur un sprint en cours ou clôturé." /></div>
+} @else {
+  <section class="card card-pad summary">
+    <div class="summary-top">
+      <div>
+        @if (sprint()!.goal) { <p class="goal"><svg uiIcon="flag"></svg><span>{{ sprint()!.goal }}</span></p> }
+        <p class="dod"><svg uiIcon="shield-check"></svg>
+          <span>Definition of Done : story intégrée (étape « Terminé ») puis acceptée par le Product Owner.
+          @if (sprint()!.status === 'CLOSED') { Sprint clôturé : consultation seule. }
+          @else if (!isProductOwner()) { Seul le Product Owner peut décider. }</span></p>
+      </div>
+    </div>
+    <div class="stack-bar" role="img" [attr.aria-label]="summary().accepted + ' points acceptés, ' + summary().ready + ' à valider, ' + summary().notDone + ' non terminés'">
+      <span class="seg accepted" [style.width.%]="shares().accepted"></span>
+      <span class="seg ready" [style.width.%]="shares().ready"></span>
+      <span class="seg notdone" [style.width.%]="shares().notDone"></span>
+    </div>
+    <div class="legend">
+      <div class="l accepted"><i></i><strong>{{ summary().accepted }}</strong><span>points acceptés</span></div>
+      <div class="l ready"><i></i><strong>{{ summary().ready }}</strong><span>points à valider</span></div>
+      <div class="l notdone"><i></i><strong>{{ summary().notDone }}</strong><span>points non terminés</span></div>
+    </div>
+  </section>
+
+  <div class="items">
+    @for (card of cards(); track card.story.id) {
+      <article class="item" [attr.data-state]="reviewState(card)">
+        <div class="item-main">
+          <div class="item-title">
+            <strong>{{ card.story.title }}</strong>
+            <span class="chip points" [class.none]="!card.story.storyPoints">{{ card.story.storyPoints ?? '?' }}</span>
+            @switch (reviewState(card)) {
+              @case ('ACCEPTED') { <span class="badge badge-success"><svg uiIcon="circle-check"></svg> Acceptée</span> }
+              @case ('READY') { <span class="badge badge-info"><svg uiIcon="clock"></svg> Intégrée : à valider</span> }
+              @default { <span class="badge badge-neutral"><svg uiIcon="loader"></svg> Non terminée · {{ stageLabels[card.column]?.label ?? card.column }}</span> }
+            }
+          </div>
+          @if (storySentence(card.story); as sentence) { <p class="sentence">{{ sentence }}</p> }
+          @if (criteria(card.story).length) {
+            <ul class="criteria">
+              @for (criterion of criteria(card.story); track $index) {
+                <li><svg uiIcon="circle-check" [size]="14"></svg>{{ criterion }}</li>
+              }
+            </ul>
+          }
+        </div>
+        @if (editable() && reviewState(card) !== 'ACCEPTED') {
+          <div class="actions">
+            <button uiButton variant="success-soft" [disabled]="busy() || reviewState(card) !== 'READY'"
+                    [uiTooltip]="reviewState(card) !== 'READY' ? 'La story doit être intégrée avant d’être acceptée' : null"
+                    (click)="accept(card)"><svg uiIcon="check"></svg> Accepter</button>
+            <button uiButton variant="danger-soft" [disabled]="busy()" (click)="rejecting.set(card)"><svg uiIcon="undo-2"></svg> Rejeter</button>
+          </div>
+        }
+      </article>
+    } @empty {
+      <div class="card"><ui-empty-state icon="inbox" heading="Aucune story dans ce sprint" compact /></div>
+    }
+  </div>
+}
+
+@if (rejecting(); as card) {
+  <app-comment-dialog [title]="'Rejeter « ' + card.story.title + ' »'" confirmLabel="Rejeter"
+                      placeholder="Ce qui manque pour satisfaire les critères d’acceptation"
+                      (confirmed)="reject($event)" (closed)="rejecting.set(null)" />
+}

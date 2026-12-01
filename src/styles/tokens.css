@@ -1,0 +1,222 @@
+/*
+ * ProjectFlow — design tokens.
+ * Toute couleur, taille, rayon, ombre ou durée de l'interface passe par ces variables.
+ * Contraste : les couleurs de texte respectent WCAG AA (≥ 4.5:1) sur --surface et --bg.
+ */
+:root {
+  color-scheme: light;
+
+  /* --- Typographie --------------------------------------------------- */
+  --font-sans: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-lg: 20px;
+  --fs-xl: 24px;
+  --fs-2xl: 32px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --lh-tight: 1.25;
+  --lh-normal: 1.5;
+
+  /* --- Espacements (multiples de 4px) -------------------------------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* --- Rayons -------------------------------------------------------- */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* --- Surfaces & texte --------------------------------------------- */
+  --bg: #F7F8FC;
+  --surface: #FFFFFF;
+  --surface-2: #F1F3F9;
+  --surface-3: #E8EBF3;
+  --border: #E4E7EF;
+  --border-strong: #CBD2E0;
+  --text: #0F172A;
+  --text-2: #475569;
+  --text-3: #64748B;
+  --text-inverse: #FFFFFF;
+  --overlay: rgba(15, 23, 42, 0.48);
+
+  /* --- Marque -------------------------------------------------------- */
+  --primary: #5B5BD6;
+  --primary-hover: #4B4BC4;
+  --primary-active: #4040AE;
+  --primary-soft: #EEEEFC;
+  --primary-soft-2: #E0E0FA;
+  --primary-text: #4343B8;           /* texte primaire sur fond doux, 6.1:1 */
+  --focus-ring: 0 0 0 3px rgba(91, 91, 214, 0.28);
+
+  /* --- IA (réservé aux fonctionnalités IA) -------------------------- */
+  --ai-from: #5B5BD6;
+  --ai-to: #8B5CF6;
+  --ai-gradient: linear-gradient(135deg, var(--ai-from) 0%, var(--ai-to) 100%);
+  --ai-soft: linear-gradient(135deg, #F1F0FE 0%, #F5EFFE 100%);
+  --ai-text: #5B3FD0;
+
+  /* --- États --------------------------------------------------------- */
+  --success: #16A34A;
+  --success-soft: #EAF7EF;
+  --success-text: #15803D;
+  --warning: #D97706;
+  --warning-soft: #FEF5E6;
+  --warning-text: #B45309;
+  --danger: #DC2626;
+  --danger-hover: #C21F1F;
+  --danger-soft: #FDEEEE;
+  --danger-text: #B91C1C;
+  --info: #2563EB;
+  --info-soft: #EBF2FE;
+  --info-text: #1D4ED8;
+  --neutral-soft: #EEF1F6;
+  --neutral-text: #475569;
+  --orange: #EA580C;
+  --orange-soft: #FFF1E7;
+  --orange-text: #C2410C;
+  --violet: #7C3AED;
+  --violet-soft: #F3EEFE;
+  --violet-text: #6D3FD9;
+  --cyan-soft: #E6F7FA;
+  --cyan-text: #0E7490;
+  --danger-soft-hover: #FBDADA;
+  --success-soft-hover: #D5F0DF;
+  --warning-border: #F8D9A8;
+  --danger-border: #F6C9C9;
+  --ai-border: #DCD6FB;
+  --row-hover: #FAFBFE;
+  --today-bg: #F7F7FE;
+  --control-hover-border: #AEB7C9;
+  --topbar-bg: rgba(255, 255, 255, 0.85);
+
+  /* --- Étapes du workflow (une couleur par colonne) ----------------- */
+  --stage-todo: #64748B;
+  --stage-development: #5B5BD6;
+  --stage-testing: #8B5CF6;
+  --stage-review: #D97706;
+  --stage-integration: #0891B2;
+  --stage-done: #16A34A;
+
+  /* --- Sidebar ------------------------------------------------------- */
+  --sidebar-bg: #0F172A;
+  --sidebar-bg-2: #111827;
+  --sidebar-hover: #1E293B;
+  --sidebar-active: #252F4A;
+  --sidebar-border: #1F2A3D;
+  --sidebar-text: #E2E8F0;
+  --sidebar-muted: #94A3B8;
+  --sidebar-width: 256px;
+  --sidebar-width-collapsed: 72px;
+  --topbar-height: 64px;
+
+  /* --- Ombres -------------------------------------------------------- */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 6px 16px -4px rgba(15, 23, 42, 0.10), 0 2px 4px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 20px 40px -12px rgba(15, 23, 42, 0.22), 0 4px 10px rgba(15, 23, 42, 0.06);
+  --shadow-ai: 0 8px 24px -8px rgba(91, 91, 214, 0.45);
+
+  /* --- Mouvement ----------------------------------------------------- */
+  --dur-fast: 150ms;
+  --dur: 200ms;
+  --dur-slow: 250ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+
+  /* --- Contrôles ----------------------------------------------------- */
+  --control-h: 40px;
+  --control-h-sm: 32px;
+
+  /* --- Plans --------------------------------------------------------- */
+  --z-sidebar: 30;
+  --z-topbar: 20;
+  --z-overlay: 1000;
+  --z-toast: 1100;
+}
+
+/*
+ * Mode sombre : <html data-theme="dark"> (ThemeService ; choix mémorisé, système par défaut).
+ * Texte ≥ 4.5:1 sur --surface (#111827) : --text 14.7:1, --text-2 11:1, --text-3 6.4:1.
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0B1120;
+  --surface: #111827;
+  --surface-2: #172033;
+  --surface-3: #1F2A3F;
+  --border: #243047;
+  --border-strong: #34425C;
+  --text: #E5E7EB;
+  --text-2: #CBD5E1;
+  --text-3: #94A3B8;
+  --overlay: rgba(2, 6, 23, 0.7);
+
+  --primary: #5B5BD6;           /* texte blanc 5.4:1 */
+  --primary-hover: #6D6DF0;
+  --primary-active: #4B4BC4;
+  --primary-soft: rgba(109, 109, 240, 0.16);
+  --primary-soft-2: rgba(109, 109, 240, 0.26);
+  --primary-text: #A9ABFF;
+  --focus-ring: 0 0 0 3px rgba(129, 129, 245, 0.4);
+
+  --ai-soft: linear-gradient(135deg, rgba(91, 91, 214, 0.16) 0%, rgba(139, 92, 246, 0.16) 100%);
+  --ai-text: #C4B5FD;
+
+  --success-soft: rgba(22, 163, 74, 0.16);
+  --success-text: #4ADE80;
+  --warning-soft: rgba(217, 119, 6, 0.16);
+  --warning-text: #FBBF24;
+  --danger: #EF4444;
+  --danger-soft: rgba(220, 38, 38, 0.16);
+  --danger-text: #F87171;
+  --info-soft: rgba(37, 99, 235, 0.18);
+  --info-text: #93C5FD;
+  --neutral-soft: #1F2A3F;
+  --neutral-text: #CBD5E1;
+  --orange-soft: rgba(234, 88, 12, 0.16);
+  --orange-text: #FDBA74;
+  --violet: #A78BFA;
+  --violet-soft: rgba(139, 92, 246, 0.16);
+  --violet-text: #C4B5FD;
+  --cyan-soft: rgba(8, 145, 178, 0.18);
+  --cyan-text: #67E8F9;
+  --danger-soft-hover: rgba(220, 38, 38, 0.26);
+  --success-soft-hover: rgba(22, 163, 74, 0.26);
+  --warning-border: rgba(217, 119, 6, 0.4);
+  --danger-border: rgba(220, 38, 38, 0.4);
+  --ai-border: rgba(139, 92, 246, 0.45);
+  --row-hover: #162034;
+  --today-bg: rgba(109, 109, 240, 0.1);
+  --control-hover-border: #4A5A78;
+  --topbar-bg: rgba(17, 24, 39, 0.85);
+
+  --sidebar-bg: #070C18;
+  --sidebar-bg-2: #0A1020;
+  --sidebar-border: #182235;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 6px 16px -4px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 20px 40px -12px rgba(0, 0, 0, 0.7), 0 4px 10px rgba(0, 0, 0, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+}

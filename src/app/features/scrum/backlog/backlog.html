@@ -1,0 +1,133 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Product Backlog</h1>
+    <p class="page-subtitle">Stories hors sprint, de la plus prioritaire à la moins prioritaire.</p>
+  </div>
+  <div class="page-actions">
+    <app-project-picker />
+  </div>
+</header>
+
+@if (errorMessage()) {
+  <div class="callout callout-danger mb" role="alert"><svg uiIcon="octagon-exclamation-point"></svg><span>{{ errorMessage() }}</span></div>
+}
+
+<!-- Indicateurs -->
+<section class="kpis" aria-label="Synthèse du backlog">
+  <div class="kpi"><span class="kpi-icon"><svg uiIcon="list-ordered"></svg></span>
+    <div><strong>{{ stories().length }}</strong><span>stories</span></div></div>
+  <div class="kpi"><span class="kpi-icon violet"><svg uiIcon="target"></svg></span>
+    <div><strong>{{ totalPoints() }}</strong><span>points estimés</span></div></div>
+  <div class="kpi" [class.warn]="unestimated() > 0"><span class="kpi-icon orange"><svg uiIcon="circle-question-mark"></svg></span>
+    <div><strong>{{ unestimated() }}</strong><span>non estimée{{ unestimated() > 1 ? 's' : '' }}</span></div></div>
+  <div class="kpi"><span class="kpi-icon green"><svg uiIcon="layers"></svg></span>
+    <div><strong>{{ epicOptions().length }}</strong><span>epics représentés</span></div></div>
+</section>
+
+<!-- Barre d'outils -->
+<section class="toolbar">
+  <label class="input-icon search">
+    <svg uiIcon="search"></svg>
+    <input type="search" placeholder="Rechercher une story…" aria-label="Rechercher une story"
+           [value]="search()" (input)="search.set($any($event.target).value)">
+  </label>
+  <select class="epic-filter" aria-label="Filtrer par epic" [value]="epicFilter() ?? ''"
+          (change)="epicFilter.set($any($event.target).value ? +$any($event.target).value : null)">
+    <option value="">Tous les epics</option>
+    @for (epic of epicOptions(); track epic.id) {
+      <option [value]="epic.id">{{ epic.title }} ({{ epic.count }})</option>
+    }
+  </select>
+  <span class="hint" aria-live="polite">
+    @if (saving()) {
+      <span class="saving"><span class="spinner" aria-hidden="true"></span> Enregistrement de l’ordre…</span>
+    } @else if (!canReorder()) {
+      <svg uiIcon="lock" [size]="14"></svg> Seul le Product Owner peut changer l’ordre.
+    } @else if (filtering()) {
+      <svg uiIcon="info" [size]="14"></svg> Effacez les filtres pour réordonner.
+    } @else {
+      <svg uiIcon="grip-vertical" [size]="14"></svg> Glissez une story par sa poignée pour la reprioriser.
+    }
+  </span>
+</section>
+
+@if (loading()) {
+  <div class="list" aria-busy="true">
+    @for (row of [1, 2, 3, 4, 5]; track row) {
+      <div class="item skeleton-item">
+        <ui-skeleton width="16px" height="16px" radius="4px" />
+        <ui-skeleton width="20px" height="14px" />
+        <div class="grow"><ui-skeleton width="45%" height="14px" /><ui-skeleton width="75%" height="12px" /></div>
+        <ui-skeleton width="90px" height="22px" radius="999px" />
+        <ui-skeleton width="28px" height="22px" radius="999px" />
+      </div>
+    }
+  </div>
+} @else if (!hasProject()) {
+  <div class="card"><ui-empty-state icon="folder-kanban" heading="Aucun projet sélectionné" message="Créez un projet pour alimenter son backlog.">
+    <a class="btn btn-primary btn-sm" routerLink="/projects">Voir les projets</a>
+  </ui-empty-state></div>
+} @else if (stories().length === 0) {
+  <div class="card"><ui-empty-state icon="list-ordered" heading="Le Product Backlog est vide"
+                    message="Générez le backlog depuis le cahier des charges (page Projets) ou créez des stories.">
+    <a class="btn btn-ai btn-sm" routerLink="/projects"><svg uiIcon="wand-sparkles"></svg> Générer avec l’IA</a>
+    <a class="btn btn-secondary btn-sm" routerLink="/subtasks">Créer une story</a>
+  </ui-empty-state></div>
+} @else if (visibleStories().length === 0) {
+  <div class="card"><ui-empty-state icon="search" heading="Aucune story ne correspond" message="Modifiez la recherche ou le filtre d’epic." compact>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="clearFilters()">Réinitialiser les filtres</button>
+  </ui-empty-state></div>
+} @else {
+  <ol class="list" cdkDropList [cdkDropListData]="stories()" [cdkDropListDisabled]="!canReorder() || saving() || filtering()"
+      (cdkDropListDropped)="drop($event)" aria-label="Stories du backlog par priorité">
+    @for (story of visibleStories(); track story.id) {
+      <li class="item" cdkDrag [cdkDragData]="story" [class.open]="expanded() === story.id"
+          [cdkDragDisabled]="!canReorder() || saving() || filtering()">
+        <div class="item-row">
+          <span class="handle" cdkDragHandle [class.disabled]="!canReorder() || filtering()"
+                [attr.aria-label]="'Déplacer ' + story.title" [uiTooltip]="canReorder() && !filtering() ? 'Glisser pour reprioriser' : null">
+            <svg uiIcon="grip-vertical"></svg>
+          </span>
+          <span class="rank">{{ rank(story) }}</span>
+          <button type="button" class="title-btn" (click)="toggle(story.id)" [attr.aria-expanded]="expanded() === story.id"
+                  [attr.aria-controls]="'story-details-' + story.id">
+            <span class="title">{{ story.title }}</span>
+            @if (storySentence(story); as sentence) { <span class="sentence">{{ sentence }}</span> }
+          </button>
+          <div class="meta">
+            <span class="epic" [style.background]="epicColors(story)[0]" [style.color]="epicColors(story)[1]">
+              <svg uiIcon="layers"></svg><span class="epic-name">{{ epicTitle(story) }}</span>
+            </span>
+            @if (story.dependencyIds?.length) {
+              <span class="chip" [uiTooltip]="'Dépend de ' + story.dependencyIds!.length + ' story(s)'">
+                <svg uiIcon="link"></svg>{{ story.dependencyIds!.length }}
+              </span>
+            }
+            <ui-priority-badge [priority]="story.priority" />
+            <span class="chip points" [class.none]="!story.storyPoints"
+                  [uiTooltip]="story.storyPoints ? story.storyPoints + ' story points' : 'Non estimée'">{{ story.storyPoints ?? '?' }}</span>
+            <svg uiIcon="chevron-down" class="chev" aria-hidden="true"></svg>
+          </div>
+        </div>
+
+        @if (expanded() === story.id) {
+          <div class="details" [id]="'story-details-' + story.id">
+            @if (story.description) { <p class="desc">{{ story.description }}</p> }
+            <div class="criteria">
+              <span class="label">Critères d’acceptation</span>
+              @if (criteria(story).length) {
+                <ul>
+                  @for (criterion of criteria(story); track $index) {
+                    <li><svg uiIcon="circle-check" [size]="14"></svg>{{ criterion }}</li>
+                  }
+                </ul>
+              } @else {
+                <p class="muted">Aucun critère d’acceptation.</p>
+              }
+            </div>
+          </div>
+        }
+      </li>
+    }
+  </ol>
+}

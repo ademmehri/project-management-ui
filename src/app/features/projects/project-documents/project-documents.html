@@ -1,0 +1,52 @@
+<div class="docs" [attr.data-state]="state()">
+  <div class="docs-head">
+    <span class="docs-title"><svg uiIcon="file-text"></svg> Cahier des charges</span>
+    @if (hasDocument()) {
+      <button uiButton variant="ghost" size="sm" (click)="viewPdf()" uiTooltip="Ouvrir le PDF dans un nouvel onglet">
+        <svg uiIcon="external-link"></svg> Voir le PDF
+      </button>
+    }
+  </div>
+
+  @switch (state()) {
+    @case ('busy') {
+      <div class="status busy" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>{{ message() }}</span>
+      </div>
+    }
+    @case ('error') {
+      <div class="status error" role="alert"><svg uiIcon="circle-exclamation-point"></svg><span>{{ message() }}</span></div>
+    }
+    @case ('ready') {
+      @if (analysis(); as currentAnalysis) {
+        <div class="requirements">
+          <span class="req-count"><svg uiIcon="circle-check"></svg>{{ currentAnalysis.requirements.length }} exigence(s) détectée(s)</span>
+          <ul>
+            @for (requirement of currentAnalysis.requirements.slice(0, 2); track requirement.reference) {
+              <li><span class="ref">{{ requirement.reference }}</span>{{ requirement.description }}</li>
+            }
+          </ul>
+          @if (currentAnalysis.requirements.length > 2) {
+            <small>+ {{ currentAnalysis.requirements.length - 2 }} autre(s)</small>
+          }
+        </div>
+      }
+    }
+    @case ('info') {
+      <p class="status info">{{ message() }}</p>
+    }
+  }
+
+  <div class="docs-actions" *appHasRole="['PRODUCT_OWNER']">
+    <label class="btn btn-secondary btn-sm upload" [class.is-disabled]="state() === 'busy'">
+      <svg uiIcon="upload"></svg> {{ hasDocument() ? 'Remplacer le PDF' : 'Importer un PDF' }}
+      <input type="file" accept=".pdf,application/pdf" class="sr-only" [disabled]="state() === 'busy'" (change)="upload($event)">
+    </label>
+    @if (hasDocument()) {
+      <button uiButton variant="ai" size="sm" [disabled]="state() !== 'ready'" (click)="requestGeneration()">
+        <svg uiIcon="wand-sparkles"></svg> Générer avec l’IA
+      </button>
+    }
+  </div>
+</div>

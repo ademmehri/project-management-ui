@@ -1,0 +1,28 @@
+:host { display: block; }
+.mb { margin-bottom: var(--sp-5); }
+
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-5); }
+.kpi { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-xs); }
+.kpi strong { display: block; font-size: var(--fs-lg); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.kpi strong small { font-size: var(--fs-sm); font-weight: 500; color: var(--text-3); }
+.kpi span:not(.kpi-icon) { font-size: var(--fs-xs); color: var(--text-3); }
+.kpi.warn { background: var(--warning-soft); border-color: var(--warning-border); }
+.kpi-icon { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: var(--radius-md); background: var(--primary-soft); color: var(--primary); }
+.kpi-icon svg { width: 20px; height: 20px; }
+.kpi-icon.violet { background: var(--violet-soft); color: var(--violet); }
+.kpi-icon.orange { background: var(--orange-soft); color: var(--orange); }
+
+.assignments { margin-bottom: var(--sp-5); overflow: hidden; }
+.block-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-4); flex-wrap: wrap; padding: var(--sp-5); }
+.search { width: min(280px, 100%); }
+.skel { display: flex; flex-direction: column; gap: var(--sp-2); padding: 0 var(--sp-5) var(--sp-5); }
+.task-name strong { display: block; color: var(--text); font-weight: 600; }
+.task-name small { color: var(--text-3); font-size: var(--fs-xs); }
+.people { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.stack { display: inline-flex; }
+.stack ui-avatar { --avatar-ring: var(--surface); margin-left: -6px; }
+.stack ui-avatar:first-child { margin-left: 0; }
+.names { font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; }
+.unassigned { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--warning-text); }
+
+@media (max-width: 760px) { .kpis { grid-template-columns: 1fr; } }

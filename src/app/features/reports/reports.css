@@ -1,0 +1,10 @@
+:host { display: block; }
+.upcoming { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); margin-top: var(--sp-5); }
+.up { display: flex; flex-direction: column; gap: var(--sp-2); opacity: .8; }
+.up strong { font-size: var(--fs-sm); font-weight: 600; }
+.up p { font-size: var(--fs-xs); color: var(--text-3); }
+.up-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--radius-md); background: var(--primary-soft); color: var(--primary); margin-bottom: var(--sp-1); }
+.up-icon svg { width: 18px; height: 18px; }
+.up-icon.violet { background: var(--violet-soft); color: var(--violet); }
+.up-icon.green { background: var(--success-soft); color: var(--success); }
+@media (max-width: 860px) { .upcoming { grid-template-columns: 1fr; } }

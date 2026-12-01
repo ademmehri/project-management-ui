@@ -1,0 +1,83 @@
+<article class="card-item" [class.busy]="busy()">
+  <header class="top">
+    <span class="id">#{{ subtask().id }}</span>
+    <ui-status-badge kind="task" [value]="subtask().status" />
+  </header>
+
+  <h3>{{ subtask().title }}</h3>
+  <p class="desc">{{ subtask().description || 'Aucune description disponible.' }}</p>
+
+  <div class="meta">
+    <span uiTooltip="Tâche (epic)"><svg uiIcon="layers"></svg>{{ taskTitle() }}</span>
+    <span uiTooltip="Échéance"><svg uiIcon="calendar-days"></svg>{{ formatDate(subtask().endDate) }}</span>
+    <ui-priority-badge [priority]="subtask().priority || 'NORMAL'" />
+  </div>
+
+  @if (actor()?.role === 'DEVELOPER' && problems().length > 0) {
+    <div class="problems">
+      <span class="p-head"><svg uiIcon="bug" [size]="14"></svg> Problèmes signalés ({{ problems().length }})</span>
+      @for (problem of problems(); track problem.id) {
+        <div class="problem"><span class="p-num">#{{ problem.id }}</span><p>{{ problem.description }}</p></div>
+      }
+    </div>
+  }
+
+  <div class="workflow" [attr.aria-label]="'Étape : ' + stageLabel(stage())">
+    <div class="wf-head"><span>Workflow</span><strong>{{ stageLabel(stage()) }}</strong></div>
+    <ol class="track">
+      @for (step of steps; track step.stage; let last = $last) {
+        <li [class.done]="isDone(step.stage)" [class.current]="stage() === step.stage">
+          <span class="step-dot">@if (isDone(step.stage)) { <svg uiIcon="check" [size]="12" [strokeWidth]="3"></svg> } @else { {{ $index + 1 }} }</span>
+          <small>{{ step.label }}</small>
+        </li>
+      }
+    </ol>
+  </div>
+
+  <div class="assignments">
+    <span class="a-head"><svg uiIcon="users" [size]="14"></svg> Affectations</span>
+    @if (context().assignments.length === 0) {
+      <p class="none">Aucun employé affecté.</p>
+    } @else {
+      <div class="a-list">
+        @for (assignment of context().assignments; track assignment.employeeId + '-' + assignment.role) {
+          <span class="a-chip"><ui-avatar [name]="assignment.employeeName || ('#' + assignment.employeeId)" size="xs" />
+            <span>{{ assignment.employeeName || '#' + assignment.employeeId }}</span><small>{{ roleLabel(assignment.role) }}</small></span>
+        }
+      </div>
+    }
+  </div>
+
+  @if (canAssign()) {
+    <div class="assign-actions">
+      <span class="label"><svg uiIcon="sparkles" [size]="12"></svg> Affecter (suggestion IA)</span>
+      <div class="row">
+        <button uiButton variant="secondary" size="sm" [disabled]="busy()" (click)="assignmentRequested.emit('DEVELOPER')"><svg uiIcon="code"></svg> Développeur</button>
+        <button uiButton variant="secondary" size="sm" [disabled]="busy()" (click)="assignmentRequested.emit('TESTER')"><svg uiIcon="flask-conical"></svg> Testeur</button>
+        <button uiButton variant="secondary" size="sm" [disabled]="busy()" (click)="assignmentRequested.emit('INTEGRATOR')"><svg uiIcon="puzzle"></svg> Intégrateur</button>
+      </div>
+    </div>
+  }
+
+  @if (canStart() || canSubmit() || canTest() || canApprove() || canIntegrate()) {
+    <footer class="actions">
+      @if (canStart()) {
+        <button uiButton variant="primary" size="sm" [loading]="busy()" (click)="start()"><svg uiIcon="play"></svg> Commencer</button>
+      }
+      @if (canSubmit()) {
+        <button uiButton variant="primary" size="sm" [loading]="busy()" (click)="decide('SUBMIT_FOR_TEST')"><svg uiIcon="send"></svg> Soumettre au test</button>
+      }
+      @if (canTest()) {
+        <button uiButton variant="success-soft" size="sm" [disabled]="busy()" (click)="decide('TEST_PASSED')"><svg uiIcon="check"></svg> Test réussi</button>
+        <button uiButton variant="danger-soft" size="sm" [disabled]="busy()" (click)="rejectionRequested.emit('TEST_FAILED')"><svg uiIcon="bug"></svg> Signaler un problème</button>
+      }
+      @if (canApprove()) {
+        <button uiButton variant="success-soft" size="sm" [disabled]="busy()" (click)="decide('APPROVE')"><svg uiIcon="check-check"></svg> Approuver</button>
+        <button uiButton variant="danger-soft" size="sm" [disabled]="busy()" (click)="rejectionRequested.emit('REQUEST_CHANGES')"><svg uiIcon="undo-2"></svg> Demander des corrections</button>
+      }
+      @if (canIntegrate()) {
+        <button uiButton variant="primary" size="sm" [loading]="busy()" (click)="decide('INTEGRATE')"><svg uiIcon="git-merge"></svg> Terminer l’intégration</button>
+      }
+    </footer>
+  }
+</article>

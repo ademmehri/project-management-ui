@@ -1,0 +1,102 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Planning</h1>
+    <p class="page-subtitle">Tâches et sous-tâches par employé et par période.</p>
+  </div>
+  <div class="page-actions">
+    <button uiButton variant="secondary" [loading]="loading()" (click)="loadPlanning()"><svg uiIcon="refresh-cw"></svg> Actualiser</button>
+  </div>
+</header>
+
+@if (error()) {
+  <div class="callout callout-danger mb" role="alert"><svg uiIcon="octagon-exclamation-point"></svg><span>{{ error() }}</span></div>
+}
+
+<section class="card filters" aria-label="Filtres du planning">
+  <label class="filter">
+    <span class="filter-label"><svg uiIcon="user-round"></svg> Employé</span>
+    <select [value]="selectedEmployee()" (change)="selectedEmployee.set($any($event.target).value)" [disabled]="loading()">
+      <option value="">Tous les employés</option>
+      @for (employee of employees(); track employee.id) { <option [value]="employee.id">{{ employee.name }}</option> }
+    </select>
+  </label>
+  <label class="filter">
+    <span class="filter-label"><svg uiIcon="folder-kanban"></svg> Projet</span>
+    <select [value]="selectedProject()" (change)="selectedProject.set($any($event.target).value)" [disabled]="loading()">
+      <option value="">Tous les projets</option>
+      @for (project of projects(); track project.id) { <option [value]="project.id">{{ project.name }}</option> }
+    </select>
+  </label>
+  <label class="filter">
+    <span class="filter-label"><svg uiIcon="circle-dot"></svg> Statut</span>
+    <select [value]="selectedStatus()" (change)="selectedStatus.set($any($event.target).value)" [disabled]="loading()">
+      <option value="">Tous les statuts</option>
+      <option value="TODO">À faire</option>
+      <option value="IN_PROGRESS">En cours</option>
+      <option value="COMPLETED">Terminées</option>
+      <option value="CANCELLED">Annulées</option>
+    </select>
+  </label>
+  <div class="filter">
+    <span class="filter-label"><svg uiIcon="layers"></svg> Type</span>
+    <div class="segmented" role="group" aria-label="Type d’élément">
+      @for (option of [{ v: 'ALL', l: 'Tout' }, { v: 'TASK', l: 'Tâches' }, { v: 'SUBTASK', l: 'Sous-tâches' }]; track option.v) {
+        <button type="button" [class.is-active]="selectedType() === option.v" [attr.aria-pressed]="selectedType() === option.v"
+                (click)="selectedType.set($any(option.v))">{{ option.l }}</button>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="card calendar" aria-label="Calendrier">
+  <header class="cal-head">
+    <div class="nav">
+      <button uiButton variant="secondary" size="sm" (click)="goToToday()">Aujourd’hui</button>
+      <button uiButton variant="ghost" size="sm" iconOnly aria-label="Mois précédent" (click)="previousMonth()"><svg uiIcon="chevron-left"></svg></button>
+      <button uiButton variant="ghost" size="sm" iconOnly aria-label="Mois suivant" (click)="nextMonth()"><svg uiIcon="chevron-right"></svg></button>
+      <h2>{{ monthTitle() }}</h2>
+    </div>
+    <div class="legend" aria-label="Légende">
+      <span><i class="lg task"></i>Tâche</span>
+      <span><i class="lg subtask"></i>Sous-tâche</span>
+      <span><i class="lg progress"></i>En cours</span>
+      <span><i class="lg done"></i>Terminée</span>
+      <span class="count"><strong>{{ visibleEvents().length }}</strong> élément(s)</span>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="skel-grid">@for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; track i) { <ui-skeleton height="96px" radius="8px" /> }</div>
+  } @else {
+    <div class="scroll">
+      <div class="grid">
+        @for (dayName of weekDays; track dayName) { <div class="weekday">{{ dayName }}</div> }
+        @for (day of calendarDays(); track day.dateKey) {
+          <div class="day" [class.other]="!day.currentMonth" [class.today]="day.isToday">
+            <div class="day-head">
+              <span class="num">{{ day.dayNumber }}</span>
+            </div>
+            <div class="events">
+              @for (event of eventsForDate(day.dateKey).slice(0, 3); track event.id) {
+                <div class="event" [class.task]="event.type === 'TASK'" [class.subtask]="event.type === 'SUBTASK'"
+                     [class.progress]="event.status === 'IN_PROGRESS'" [class.done]="event.status === 'COMPLETED'"
+                     [class.cancelled]="event.status === 'CANCELLED'"
+                     [uiTooltip]="(event.type === 'TASK' ? 'Tâche' : 'Sous-tâche') + ' · ' + event.title + ' · ' + (statusLabels[event.status]?.label ?? event.status)">
+                  <span class="dot" aria-hidden="true"></span>
+                  <span class="title">{{ event.title }}</span>
+                </div>
+              }
+              @if (eventsForDate(day.dateKey).length > 3) {
+                <span class="more" [uiTooltip]="moreTitles(day.dateKey)">+{{ eventsForDate(day.dateKey).length - 3 }} autre(s)</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+    @if (visibleEvents().length === 0) {
+      <p class="empty"><svg uiIcon="calendar-x" [size]="16"></svg> Aucune tâche ou sous-tâche planifiée pour cette période.</p>
+    }
+  }
+  <p class="note"><svg uiIcon="info" [size]="14"></svg> Les éléments sans dates ne sont pas affichés. Sélectionnez un employé pour voir ses affectations.</p>
+</section>

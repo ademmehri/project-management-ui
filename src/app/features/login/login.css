@@ -1,0 +1,99 @@
+:host { display: block; }
+
+.login-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  background: var(--surface);
+}
+
+/* ===================================================== Panneau de marque */
+.brand-panel {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  padding: var(--sp-10) var(--sp-12);
+  background: radial-gradient(120% 90% at 0% 0%, #1E1B4B 0%, var(--sidebar-bg) 55%, #0B1120 100%);
+  color: var(--sidebar-text);
+  isolation: isolate;
+}
+.glow { position: absolute; border-radius: 50%; filter: blur(80px); z-index: -1; opacity: .55; }
+.g1 { width: 420px; height: 420px; right: -120px; top: -80px; background: #6D5BF6; animation: pf-float 14s ease-in-out infinite; }
+.g2 { width: 360px; height: 360px; left: -140px; bottom: -120px; background: #4F46E5; opacity: .4; animation: pf-float 18s ease-in-out infinite reverse; }
+.grid-bg {
+  position: absolute; inset: 0; z-index: -1; opacity: .5;
+  background-image: linear-gradient(rgba(148, 163, 184, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, .07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 30% 40%, #000 30%, transparent 75%);
+}
+@keyframes pf-float { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-30px, 40px); } }
+
+.brand { display: flex; align-items: center; gap: var(--sp-3); }
+.brand-mark { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--ai-gradient); color: #fff; box-shadow: 0 8px 24px -8px rgba(139, 92, 246, .9); }
+.brand-mark svg { width: 20px; height: 20px; }
+.brand-name { font-size: var(--fs-lg); font-weight: 600; color: #fff; letter-spacing: -0.01em; }
+
+.pitch { max-width: 520px; margin: auto 0; }
+.eyebrow { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--radius-full);
+           background: rgba(139, 92, 246, .16); border: 1px solid rgba(167, 139, 250, .3); color: #DDD6FE; font-size: var(--fs-xs); font-weight: 500; }
+.eyebrow svg { width: 14px; height: 14px; }
+.pitch h2 { margin: var(--sp-5) 0 var(--sp-8); font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; color: #fff; }
+.ai-text-light { background: linear-gradient(90deg, #A5B4FC, #C4B5FD); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+.features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-5); }
+.features li { display: flex; gap: var(--sp-4); align-items: flex-start; }
+.feature-icon { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: var(--radius-md);
+                background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); color: #C4B5FD; }
+.feature-icon svg { width: 18px; height: 18px; }
+.features strong { display: block; color: #fff; font-size: var(--fs-sm); font-weight: 600; }
+.features small { display: block; margin-top: 2px; color: var(--sidebar-muted); font-size: var(--fs-sm); line-height: 1.5; }
+
+.preview { display: flex; justify-content: flex-end; }
+.preview-card {
+  width: 340px; padding: var(--sp-4); border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, .96); color: var(--text); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6);
+  transform: rotate(-2deg); animation: pf-card-in 700ms var(--ease) both 200ms;
+}
+@keyframes pf-card-in { from { opacity: 0; transform: translateY(16px) rotate(-2deg); } to { opacity: 1; transform: rotate(-2deg); } }
+.preview-top { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); }
+.preview-title { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-weight: 600; }
+.preview-title svg { width: 16px; height: 16px; color: var(--primary); }
+.pts { min-width: 26px; height: 22px; display: grid; place-items: center; border-radius: var(--radius-full); background: var(--text); color: var(--surface); font-size: var(--fs-xs); font-weight: 600; }
+.preview-ai { margin-top: var(--sp-3); padding: var(--sp-3); border-radius: var(--radius-md); border: 1px solid transparent;
+              background: var(--ai-soft) padding-box, var(--ai-gradient) border-box; display: flex; flex-direction: column; gap: var(--sp-2); }
+.preview-person { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-xs); font-weight: 500; }
+.preview-bar { flex: 1; }
+.preview-person strong { color: var(--ai-text); font-size: var(--fs-sm); }
+
+/* ===================================================== Formulaire */
+.form-panel { display: grid; place-items: center; padding: var(--sp-10) var(--sp-6); background: var(--surface); }
+.form-wrap { width: min(400px, 100%); animation: pf-page-in var(--dur-slow) var(--ease-out); }
+.mobile-brand { display: none; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-8); font-size: var(--fs-lg); font-weight: 600; }
+.form-head { margin-bottom: var(--sp-8); }
+.form-head h1 { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.02em; }
+.form-head p { margin-top: var(--sp-2); color: var(--text-3); }
+
+.password input { padding-right: 44px; }
+.reveal { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; display: grid; place-items: center;
+          border: 0; border-radius: 6px; background: none; color: var(--text-3); cursor: pointer; transition: background-color var(--dur-fast), color var(--dur-fast); }
+.reveal:hover { background: var(--surface-2); color: var(--text); }
+.reveal:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.reveal svg { width: 16px; height: 16px; }
+.submit { --btn-h: 44px; margin-top: var(--sp-2); font-size: var(--fs-sm); }
+.foot { margin-top: var(--sp-8); text-align: center; color: var(--text-3); font-size: var(--fs-xs); }
+
+/* ===================================================== Responsive */
+@media (max-width: 1100px) {
+  .brand-panel { padding: var(--sp-8); }
+  .pitch h2 { font-size: 36px; }
+  .preview { display: none; }
+}
+@media (max-width: 860px) {
+  .login-page { grid-template-columns: 1fr; }
+  .brand-panel { display: none; }
+  .form-panel { background: radial-gradient(80% 50% at 50% 0%, var(--primary-soft) 0%, var(--surface) 70%); }
+  .mobile-brand { display: flex; }
+}

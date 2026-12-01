@@ -1,0 +1,86 @@
+<ui-modal [heading]="'Affecter un ' + (roleLabel(role()) | lowercase)" [subtitle]="subtask().title"
+          icon="user-plus" [width]="620" (closed)="closed.emit()">
+  <div class="intro ai-surface-soft">
+    <span class="intro-icon"><svg uiIcon="sparkles"></svg></span>
+    <p><strong>Affectation intelligente</strong> — les candidats sont classés selon leurs compétences, leur historique et leur charge.
+      Survolez un score ou cliquez sur « Pourquoi ? » pour le détail.</p>
+  </div>
+
+  <label class="input-icon search">
+    <svg uiIcon="search"></svg>
+    <input type="search" placeholder="Rechercher par nom ou identifiant…" aria-label="Rechercher un employé"
+           [value]="search()" (input)="search.set($any($event.target).value)">
+  </label>
+
+  @if (loadingEmployees()) {
+    <div class="list">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="skel-row"><ui-skeleton variant="circle" width="40px" /><div class="grow"><ui-skeleton width="50%" height="13px" /><ui-skeleton width="80%" height="8px" radius="999px" /></div></div>
+      }
+    </div>
+  } @else if (candidates().length === 0) {
+    <div class="empty"><svg uiIcon="user-round-x"></svg><strong>Aucun employé disponible</strong>
+      <p>Aucun employé actif correspondant à cette qualification n’a été trouvé.</p></div>
+  } @else {
+    <div class="list" role="radiogroup" [attr.aria-label]="'Candidats ' + roleLabel(role())">
+      @for (employee of candidates(); track employee.id) {
+        <div class="candidate" [class.selected]="selectedEmployeeId() === employee.id"
+             [class.best]="bestEmployeeId() === employee.id" role="radio" tabindex="0"
+             [attr.aria-checked]="selectedEmployeeId() === employee.id"
+             (click)="selectedEmployeeId.set(employee.id)" (keydown.enter)="selectedEmployeeId.set(employee.id)"
+             (keydown.space)="$event.preventDefault(); selectedEmployeeId.set(employee.id)">
+          <ui-avatar [name]="employee.firstName + ' ' + employee.lastName" size="lg" />
+          <div class="info">
+            <div class="name-row">
+              <strong>{{ employee.firstName }} {{ employee.lastName }}</strong>
+              @if (bestEmployeeId() === employee.id) { <ui-ai-badge label="Recommandé" /> }
+            </div>
+            <span class="position">{{ employee.position || 'Employé' }}</span>
+
+            @if (suggestions()[employee.id]; as suggestion) {
+              <div class="score" [uiTooltip]="scoreDetail" [uiTooltipContext]="{ $implicit: suggestion }" uiTooltipPosition="left">
+                <ui-progress-bar class="score-bar" [value]="scorePercent(suggestion.score)" tone="ai" [height]="6" label="Score d’affectation" />
+                <span class="score-value">{{ suggestion.score }}</span>
+                <button type="button" class="why" (click)="toggleDetails(employee.id, $event)" [attr.aria-expanded]="expandedId() === employee.id">
+                  {{ expandedId() === employee.id ? 'Masquer' : 'Pourquoi ?' }}
+                </button>
+              </div>
+              @if (expandedId() === employee.id) {
+                <ul class="factors">
+                  @for (factor of suggestion.factors; track $index) {
+                    <li><span>{{ factor.label }}</span>
+                      <strong [class.neg]="factor.points < 0" [class.pos]="factor.points > 0">{{ factor.points > 0 ? '+' : '' }}{{ factor.points }}</strong></li>
+                  }
+                  <li class="load"><span><svg uiIcon="briefcase" [size]="12"></svg> {{ suggestion.currentAssignments }} affectation(s) · {{ suggestion.activeSprintPoints }} pts dans le sprint actif</span></li>
+                </ul>
+              }
+            } @else {
+              <span class="unavailable"><svg uiIcon="tree-palm" [size]="14"></svg> Pas de score : en congé approuvé sur la période ou indisponible</span>
+            }
+          </div>
+          <span class="radio" aria-hidden="true">@if (selectedEmployeeId() === employee.id) { <svg uiIcon="circle-check"></svg> } @else { <span class="dot"></span> }</span>
+        </div>
+      }
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="callout callout-danger" role="alert"><svg uiIcon="circle-exclamation-point"></svg><span>{{ errorMessage() }}</span></div>
+  }
+
+  <ng-container modal-footer>
+    <button uiButton variant="secondary" (click)="closed.emit()">Annuler</button>
+    <button uiButton variant="primary" [disabled]="selectedEmployeeId() === null || loadingEmployees()"
+            [loading]="store.actionLoading() !== null" (click)="confirm()"><svg uiIcon="check"></svg> Confirmer l’affectation</button>
+  </ng-container>
+</ui-modal>
+
+<ng-template #scoreDetail let-suggestion>
+  <div class="tip">
+    <strong>Score {{ suggestion.score }}</strong>
+    @for (factor of suggestion.factors; track $index) {
+      <div class="tip-row"><span>{{ factor.label }}</span><b [class.neg]="factor.points < 0">{{ factor.points > 0 ? '+' : '' }}{{ factor.points }}</b></div>
+    }
+    <small>{{ suggestion.currentAssignments }} affectation(s) · {{ suggestion.activeSprintPoints }} pts dans le sprint actif</small>
+  </div>
+</ng-template>

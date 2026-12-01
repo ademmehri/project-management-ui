@@ -1,0 +1,79 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Équipe et affectations</h1>
+    <p class="page-subtitle">Qui intervient sur quelle tâche, et les compétences utilisées par l’affectation intelligente.</p>
+  </div>
+  <div class="page-actions">
+    <button uiButton variant="secondary" [loading]="loading()" (click)="loadEmployees()"><svg uiIcon="refresh-cw"></svg> Actualiser</button>
+  </div>
+</header>
+
+@if (errorMessage()) {
+  <div class="callout callout-danger mb" role="alert"><svg uiIcon="octagon-exclamation-point"></svg><span>{{ errorMessage() }}</span></div>
+}
+
+<section class="kpis" aria-label="Synthèse de l’équipe">
+  <div class="kpi"><span class="kpi-icon"><svg uiIcon="list-todo"></svg></span>
+    <div>@if (loading()) { <ui-skeleton width="40px" height="22px" /> } @else { <strong>{{ teamTasks().length }}</strong> }<span>tâches</span></div></div>
+  <div class="kpi"><span class="kpi-icon violet"><svg uiIcon="users"></svg></span>
+    <div>@if (loading()) { <ui-skeleton width="40px" height="22px" /> } @else { <strong>{{ activeCount() }}<small> / {{ employees().length }}</small></strong> }<span>employés actifs</span></div></div>
+  <div class="kpi" [class.warn]="incompleteTasks() > 0"><span class="kpi-icon orange"><svg uiIcon="user-round-x"></svg></span>
+    <div>@if (loading()) { <ui-skeleton width="40px" height="22px" /> } @else { <strong>{{ incompleteTasks() }}</strong> }<span>tâches avec un rôle non pourvu</span></div></div>
+</section>
+
+<section class="card assignments" aria-labelledby="assign-title">
+  <header class="block-head">
+    <div>
+      <h2 id="assign-title" class="section-title">Affectations par tâche</h2>
+      <p class="section-subtitle">Regroupées à partir des sous-tâches de chaque tâche.</p>
+    </div>
+    <label class="input-icon search">
+      <svg uiIcon="search"></svg>
+      <input type="search" placeholder="Tâche ou membre…" aria-label="Rechercher une tâche ou un membre"
+             [value]="search()" (input)="search.set($any($event.target).value)">
+    </label>
+  </header>
+
+  @if (loading()) {
+    <div class="skel">@for (i of [1, 2, 3, 4]; track i) { <ui-skeleton height="44px" /> }</div>
+  } @else {
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tâche</th>
+            @for (column of roleColumns; track column.key) { <th>{{ column.label }}</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (task of filteredTasks(); track task.id) {
+            <tr>
+              <td class="task-name"><strong>{{ task.title }}</strong><small>#{{ task.id }}</small></td>
+              @for (column of roleColumns; track column.key) {
+                <td>
+                  @if (task[column.key].length) {
+                    <span class="people" [uiTooltip]="task[column.key].join(', ')">
+                      <span class="stack">@for (name of task[column.key].slice(0, 3); track name) { <ui-avatar [name]="name" size="sm" /> }</span>
+                      <span class="names">{{ task[column.key].length === 1 ? task[column.key][0] : task[column.key].length + ' personnes' }}</span>
+                    </span>
+                  } @else {
+                    <span class="unassigned"><svg uiIcon="user-round-x" [size]="14"></svg> Non affecté</span>
+                  }
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr><td colspan="5">
+              <ui-empty-state [icon]="search() ? 'search' : 'users'" [heading]="search() ? 'Aucun résultat' : 'Aucune tâche trouvée'"
+                              [message]="search() ? 'Aucune tâche ni aucun membre ne correspond.' : 'Les affectations apparaîtront dès que des sous-tâches seront affectées.'" compact />
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (!loading() && employees().length) {
+  <app-team-skills [employees]="employees()" (updated)="onEmployeeUpdated($event)" />
+}

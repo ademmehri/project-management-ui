@@ -1,0 +1,19 @@
+@if (auth.isAuthenticated()) {
+  <a class="skip-link" href="#contenu" (click)="focusMain($event)">Aller au contenu</a>
+  <div class="app-layout">
+    <app-sidebar />
+    @if (layout.compact() && layout.overlayOpen()) {
+      <div class="sidebar-backdrop" aria-hidden="true" (click)="layout.closeOverlay()"></div>
+    }
+    <div class="main-column">
+      <app-topbar [pageTitle]="pageTitle()" />
+      <main id="contenu" class="page-content" tabindex="-1">
+        <router-outlet />
+      </main>
+    </div>
+  </div>
+} @else {
+  <router-outlet />
+}
+
+<ui-toast-host />

@@ -1,0 +1,7 @@
+/* ProjectFlow — styles globaux. Police unique : Poppins (400/500/600/700). */
+/* Poppins est chargée dans index.html (preconnect + feuille Google Fonts). */
+@import '@angular/cdk/overlay-prebuilt.css';
+@import '@angular/cdk/a11y-prebuilt.css';
+@import './styles/tokens.css';
+@import './styles/base.css';
+@import './styles/components.css';

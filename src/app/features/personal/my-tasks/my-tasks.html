@@ -1,0 +1,80 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Mes sous-tâches</h1>
+    <p class="page-subtitle">
+      @if (actor()?.role === 'PROJECT_MANAGER') { Gérez les sous-tâches et leurs affectations. }
+      @else { Les sous-tâches qui vous sont affectées et les actions à faire. }
+    </p>
+  </div>
+  <div class="page-actions">
+    @if (actor(); as me) {
+      <span class="me"><ui-avatar [name]="me.employeeName" size="md" /><span><strong>{{ me.employeeName }}</strong><small>{{ roleLabel() }}</small></span></span>
+    }
+    <button uiButton variant="secondary" (click)="goToPlanning()"><svg uiIcon="calendar-clock"></svg> Mon planning</button>
+  </div>
+</header>
+
+@if (store.errorMessage()) {
+  <div class="callout callout-danger mb" role="alert">
+    <svg uiIcon="octagon-exclamation-point"></svg><span>{{ store.errorMessage() }}</span>
+    <button uiButton variant="ghost" size="sm" iconOnly class="dismiss" aria-label="Fermer" (click)="store.errorMessage.set('')"><svg uiIcon="x"></svg></button>
+  </div>
+}
+
+<section class="kpis" aria-label="Synthèse">
+  <div class="kpi"><span class="kpi-icon"><svg uiIcon="list-checks"></svg></span><div><strong>{{ totalSubtasks() }}</strong><span>affichées</span></div></div>
+  <div class="kpi"><span class="kpi-icon gray"><svg uiIcon="circle-dashed"></svg></span><div><strong>{{ todoSubtasks() }}</strong><span>à faire</span></div></div>
+  <div class="kpi"><span class="kpi-icon violet"><svg uiIcon="loader"></svg></span><div><strong>{{ inProgressSubtasks() }}</strong><span>en cours</span></div></div>
+  <div class="kpi"><span class="kpi-icon green"><svg uiIcon="circle-check"></svg></span><div><strong>{{ completedSubtasks() }}</strong><span>terminées</span></div></div>
+</section>
+
+<section class="toolbar">
+  <label class="input-icon search">
+    <svg uiIcon="search"></svg>
+    <input type="search" placeholder="Rechercher une sous-tâche…" aria-label="Rechercher une sous-tâche"
+           [value]="searchTerm()" (input)="searchTerm.set($any($event.target).value)">
+  </label>
+  <select class="status" aria-label="Statut" [value]="selectedStatus()" (change)="selectedStatus.set($any($event.target).value)">
+    <option value="ALL">Tous les statuts</option>
+    <option value="TODO">À faire</option>
+    <option value="IN_PROGRESS">En cours</option>
+    <option value="COMPLETED">Terminées</option>
+    <option value="CANCELLED">Annulées</option>
+  </select>
+  @if (actor()?.role === 'PROJECT_MANAGER') {
+    <button uiButton [variant]="showArchived() ? 'primary' : 'secondary'" class="archive" [attr.aria-pressed]="showArchived()" (click)="toggleArchived()">
+      <svg uiIcon="archive"></svg> {{ showArchived() ? 'Masquer les archives' : 'Voir les archives' }}
+    </button>
+  }
+</section>
+
+@if (store.loading()) {
+  <div class="grid">
+    @for (i of [1, 2, 3]; track i) {
+      <div class="card card-pad skel"><ui-skeleton width="40%" height="12px" /><ui-skeleton width="70%" height="18px" /><ui-skeleton variant="text" [lines]="2" /><ui-skeleton height="36px" /></div>
+    }
+  </div>
+} @else if (filteredSubtasks().length === 0) {
+  <div class="card">
+    <ui-empty-state icon="clipboard-list" heading="Aucune sous-tâche"
+                    [message]="searchTerm() || selectedStatus() !== 'ALL' ? 'Aucune sous-tâche ne correspond aux filtres.' : 'Rien ne vous est affecté pour le moment.'" />
+  </div>
+} @else {
+  <div class="grid">
+    @for (subtask of filteredSubtasks(); track subtask.id) {
+      <app-task-card [subtask]="subtask" [actor]="actor()"
+                     (assignmentRequested)="assignment.set({ subtask, role: $event })"
+                     (rejectionRequested)="rejection.set({ subtask, decision: $event })" />
+    }
+  </div>
+}
+
+@if (assignment(); as current) {
+  <app-assignment-dialog [subtask]="current.subtask" [role]="current.role" (closed)="assignment.set(null)" />
+}
+
+@if (rejection(); as current) {
+  <app-workflow-comment-dialog [title]="rejectionDialog(current.decision).title"
+                               [placeholder]="rejectionDialog(current.decision).placeholder"
+                               (confirmed)="confirmRejection($event)" (closed)="rejection.set(null)" />
+}

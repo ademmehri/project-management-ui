@@ -1,0 +1,144 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Projets</h1>
+    <p class="page-subtitle">Créez vos projets, importez le cahier des charges et laissez l’IA proposer le backlog.</p>
+  </div>
+  <div class="page-actions">
+    <button uiButton variant="primary" *appHasRole="['PRODUCT_OWNER']" (click)="openCreateForm()">
+      <svg uiIcon="plus"></svg> Nouveau projet
+    </button>
+  </div>
+</header>
+
+@if (errorMessage()) {
+  <div class="callout callout-danger mb" role="alert">
+    <svg uiIcon="octagon-exclamation-point"></svg><span>{{ errorMessage() }}</span>
+    <button uiButton variant="ghost" size="sm" class="retry" (click)="loadProjects()"><svg uiIcon="rotate-ccw"></svg> Réessayer</button>
+  </div>
+}
+
+<!-- Barre d'outils -->
+<section class="toolbar" aria-label="Filtrer les projets">
+  <label class="input-icon search">
+    <svg uiIcon="search"></svg>
+    <input type="search" placeholder="Rechercher un projet…" aria-label="Rechercher un projet"
+           [value]="searchTerm()" (input)="searchTerm.set($any($event.target).value)">
+  </label>
+  <div class="filters" role="group" aria-label="Statut">
+    @for (filter of statusFilters(); track filter.value) {
+      <button type="button" class="filter" [class.is-active]="statusFilter() === filter.value"
+              [attr.aria-pressed]="statusFilter() === filter.value" (click)="statusFilter.set(filter.value)">
+        {{ filter.label }} <span class="count">{{ filter.count }}</span>
+      </button>
+    }
+  </div>
+</section>
+
+<!-- Liste -->
+@if (isLoading()) {
+  <div class="grid" aria-busy="true">
+    @for (row of [1, 2, 3]; track row) {
+      <div class="card project skeleton-card">
+        <ui-skeleton width="90px" height="22px" radius="999px" />
+        <ui-skeleton width="70%" height="18px" />
+        <ui-skeleton variant="text" [lines]="2" />
+        <ui-skeleton height="8px" radius="999px" />
+        <div class="skel-row"><ui-skeleton variant="circle" width="28px" /><ui-skeleton variant="circle" width="28px" /><ui-skeleton width="40%" height="12px" /></div>
+      </div>
+    }
+  </div>
+} @else {
+  <div class="grid">
+    @for (project of filteredProjects(); track project.id) {
+      <article class="card project card-hover">
+        <header class="project-top">
+          <ui-status-badge kind="project" [value]="project.status" />
+          <div class="project-actions" *appHasRole="['PRODUCT_OWNER']">
+            <button uiButton variant="ghost" size="sm" iconOnly [attr.aria-label]="'Modifier ' + project.name"
+                    uiTooltip="Modifier" (click)="openEditForm(project)"><svg uiIcon="pencil"></svg></button>
+            <button uiButton variant="ghost" size="sm" iconOnly class="danger-icon" [attr.aria-label]="'Supprimer ' + project.name"
+                    uiTooltip="Supprimer" (click)="deleteProject(project.id)"><svg uiIcon="trash"></svg></button>
+          </div>
+        </header>
+
+        <h2 class="project-name">{{ project.name }}</h2>
+        <p class="project-desc">{{ project.description || 'Aucune description.' }}</p>
+
+        <ui-progress-bar [value]="project.progress" label="Progression" showValue
+                         [tone]="project.progress >= 100 ? 'success' : 'primary'" />
+
+        <div class="meta">
+          <span uiTooltip="Période du projet"><svg uiIcon="calendar-days"></svg>
+            {{ project.startDate || '—' }} → {{ project.endDate || '—' }}</span>
+          <span><svg uiIcon="list-todo"></svg>{{ project.tasks ?? 0 }} tâches · {{ project.subtasks ?? 0 }} stories</span>
+        </div>
+
+        <div class="team">
+          <div class="roles">
+            <span class="role" [uiTooltip]="'Product Owner : ' + (project.productOwnerName || 'non défini')">
+              @if (project.productOwnerName) { <ui-avatar [name]="project.productOwnerName" size="sm" /> }
+              @else { <span class="avatar-empty">?</span> }
+              <small>PO</small>
+            </span>
+            <span class="role" [uiTooltip]="'Scrum Master : ' + (project.scrumMasterName || 'non défini')">
+              @if (project.scrumMasterName) { <ui-avatar [name]="project.scrumMasterName" size="sm" /> }
+              @else { <span class="avatar-empty">?</span> }
+              <small>SM</small>
+            </span>
+          </div>
+          @if (memberNames(project); as members) {
+            @if (members.length) {
+              <span class="stack" [uiTooltip]="'Équipe : ' + members.join(', ')">
+                @for (name of members.slice(0, 4); track name) { <ui-avatar [name]="name" size="sm" /> }
+                @if (members.length > 4) { <span class="more">+{{ members.length - 4 }}</span> }
+              </span>
+            } @else {
+              <span class="no-team">Équipe non définie</span>
+            }
+          }
+        </div>
+
+        <footer class="project-docs">
+          <app-project-documents [projectId]="project.id" (generate)="generationProjectId.set($event)" />
+        </footer>
+      </article>
+    } @empty {
+      <div class="card empty">
+        @if (projects().length) {
+          <ui-empty-state icon="search" heading="Aucun projet ne correspond" message="Modifiez la recherche ou le filtre de statut." compact>
+            <button uiButton variant="secondary" size="sm" (click)="clearFilters()">Réinitialiser les filtres</button>
+          </ui-empty-state>
+        } @else if (!errorMessage()) {
+          <ui-empty-state icon="folder-kanban" heading="Aucun projet pour l’instant"
+                          message="Créez un projet, importez son cahier des charges en PDF, puis générez le backlog avec l’IA.">
+            @if (canManage()) {
+              <button uiButton variant="primary" (click)="openCreateForm()"><svg uiIcon="plus"></svg> Créer un projet</button>
+            }
+          </ui-empty-state>
+        }
+      </div>
+    }
+  </div>
+}
+
+<!-- FENÊTRE DE CRÉATION / MODIFICATION -->
+@if (formProject() !== undefined) {
+  <app-project-form-dialog
+    [project]="formProject() ?? null"
+    [employees]="activeEmployees()"
+    (saved)="onProjectSaved()"
+    (closed)="formProject.set(undefined)">
+  </app-project-form-dialog>
+}
+
+<!-- FENÊTRE DE GÉNÉRATION DU PLAN IA -->
+@if (generationProjectId(); as projectId) {
+  <app-plan-generation-dialog
+    [projectId]="projectId"
+    [employees]="activeEmployees()"
+    [loadingEmployees]="isLoadingEmployees()"
+    [employeeError]="employeeError()"
+    (saved)="onPlanSaved()"
+    (closed)="generationProjectId.set(null)">
+  </app-plan-generation-dialog>
+}

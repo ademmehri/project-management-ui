@@ -1,0 +1,68 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Congés et disponibilités</h1>
+    <p class="page-subtitle">Les congés approuvés sont déduits de la capacité des sprints.</p>
+  </div>
+  <div class="page-actions">
+    <button uiButton variant="secondary" [loading]="loading()" (click)="load()"><svg uiIcon="refresh-cw"></svg> Actualiser</button>
+  </div>
+</header>
+
+@if (errorMessage()) {
+  <div class="callout callout-danger mb" role="alert"><svg uiIcon="octagon-exclamation-point"></svg><span>{{ errorMessage() }}</span></div>
+}
+
+<section class="kpis" aria-label="Synthèse des congés">
+  <div class="kpi"><span class="kpi-icon"><svg uiIcon="tree-palm"></svg></span>
+    <div>@if (loading()) { <ui-skeleton width="32px" height="22px" /> } @else { <strong>{{ ongoing().length }}</strong> }<span>absent(s) aujourd’hui</span></div></div>
+  <div class="kpi"><span class="kpi-icon violet"><svg uiIcon="calendar-clock"></svg></span>
+    <div>@if (loading()) { <ui-skeleton width="32px" height="22px" /> } @else { <strong>{{ upcomingCount() }}</strong> }<span>congé(s) approuvé(s) à venir</span></div></div>
+  <div class="kpi" [class.warn]="pendingCount() > 0"><span class="kpi-icon orange"><svg uiIcon="clock"></svg></span>
+    <div>@if (loading()) { <ui-skeleton width="32px" height="22px" /> } @else { <strong>{{ pendingCount() }}</strong> }<span>demande(s) en attente</span></div></div>
+</section>
+
+@if (ongoing().length) {
+  <section class="today" aria-label="Absents aujourd’hui">
+    <span class="label">Absents aujourd’hui</span>
+    @for (leave of ongoing(); track leave.id) {
+      <span class="person"><ui-avatar [name]="fullName(leave)" size="xs" />{{ fullName(leave) }} <small>jusqu’au {{ leave.endDate | date: 'dd/MM' }}</small></span>
+    }
+  </section>
+}
+
+@if (!loading() && leaves().length) {
+  <div class="filters" role="group" aria-label="Statut">
+    @for (filter of statusFilters(); track filter.value) {
+      <button type="button" class="filter" [class.is-active]="statusFilter() === filter.value"
+              [attr.aria-pressed]="statusFilter() === filter.value" (click)="statusFilter.set(filter.value)">
+        {{ filter.label }} <span class="count">{{ filter.count }}</span>
+      </button>
+    }
+  </div>
+}
+
+<section class="card list" aria-label="Congés">
+  @if (loading()) {
+    @for (i of [1, 2, 3, 4]; track i) {
+      <div class="row"><ui-skeleton variant="circle" width="32px" /><div class="grow"><ui-skeleton width="30%" height="13px" /><ui-skeleton width="50%" height="11px" /></div><ui-skeleton width="90px" height="22px" radius="999px" /></div>
+    }
+  } @else {
+    @for (leave of visible(); track leave.id) {
+      <article class="row" [class.past]="isPast(leave)" [class.ongoing]="isOngoing(leave) && leave.status === 'APPROVED'">
+        <ui-avatar [name]="fullName(leave)" size="md" />
+        <div class="who">
+          <strong>{{ fullName(leave) }}</strong>
+          <small>{{ leave.leaveType }}@if (leave.reason) { · {{ leave.reason }} }</small>
+        </div>
+        <div class="period">
+          <span><svg uiIcon="calendar-days"></svg>{{ leave.startDate | date: 'dd/MM/yyyy' }} → {{ leave.endDate | date: 'dd/MM/yyyy' }}</span>
+          <small>{{ days(leave) }} jour{{ days(leave) > 1 ? 's' : '' }}@if (isOngoing(leave) && leave.status === 'APPROVED') { · en cours }</small>
+        </div>
+        <ui-status-badge kind="leave" [value]="leave.status" />
+      </article>
+    } @empty {
+      <ui-empty-state icon="tree-palm" heading="Aucun congé"
+                      [message]="statusFilter() ? 'Aucun congé avec ce statut.' : 'Aucune absence n’est enregistrée pour l’équipe.'" compact />
+    }
+  }
+</section>

@@ -1,0 +1,61 @@
+<section class="skills" aria-labelledby="skills-title">
+  <header class="skills-head">
+    <span class="ai-icon" aria-hidden="true"><svg uiIcon="sparkles"></svg></span>
+    <div>
+      <h2 id="skills-title" class="section-title">Compétences de l’équipe</h2>
+      <p class="section-subtitle">Utilisées par l’affectation intelligente : compétences requises par la story et séniorité.</p>
+    </div>
+  </header>
+
+  <div class="grid">
+    @for (employee of activeEmployees(); track employee.id) {
+      <article class="person card" [class.editing]="editingId() === employee.id">
+        <header class="person-head">
+          <ui-avatar [name]="employee.firstName + ' ' + employee.lastName" size="lg" />
+          <div class="who">
+            <strong>{{ employee.firstName }} {{ employee.lastName }}</strong>
+            <small>{{ employee.position || 'Employé' }}</small>
+          </div>
+          @if (editingId() !== employee.id) {
+            @if (employee.seniority) { <ui-badge tone="violet">{{ seniorityLabels[employee.seniority] }}</ui-badge> }
+            @if (canEdit()) {
+              <button uiButton variant="ghost" size="sm" iconOnly [attr.aria-label]="'Modifier les compétences de ' + employee.firstName"
+                      (click)="edit(employee)"><svg uiIcon="pencil"></svg></button>
+            }
+          }
+        </header>
+
+        @if (editingId() === employee.id) {
+          <div class="edit">
+            <label class="field">
+              <span class="field-label">Séniorité</span>
+              <select [value]="draftSeniority() ?? ''" (change)="onSeniorityChange($event)" [attr.aria-label]="'Séniorité de ' + employee.firstName">
+                <option value="">Non renseignée</option>
+                @for (entry of seniorities; track entry[0]) {
+                  <option [value]="entry[0]" [selected]="entry[0] === draftSeniority()">{{ entry[1] }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label">Compétences <small>(séparées par des virgules)</small></span>
+              <input type="text" [value]="draftSkills()" (input)="draftSkills.set($any($event.target).value)"
+                     placeholder="Angular, Spring Boot…" [attr.aria-label]="'Compétences de ' + employee.firstName" />
+            </label>
+            <div class="edit-actions">
+              <button uiButton variant="ghost" size="sm" [disabled]="saving()" (click)="editingId.set(null)">Annuler</button>
+              <button uiButton variant="primary" size="sm" [loading]="saving()" (click)="save(employee)"><svg uiIcon="check"></svg> Enregistrer</button>
+            </div>
+          </div>
+        } @else {
+          <div class="tags">
+            @for (skill of skillsOf(employee); track skill) {
+              <span class="tag">{{ skill }}</span>
+            } @empty {
+              <span class="none">Aucune compétence renseignée</span>
+            }
+          </div>
+        }
+      </article>
+    }
+  </div>
+</section>

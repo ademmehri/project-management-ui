@@ -1,0 +1,59 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Mon planning</h1>
+    <p class="page-subtitle">Vos sous-tâches planifiées sur le calendrier.</p>
+  </div>
+  <div class="page-actions">
+    @if (profile(); as me) {
+      <span class="me"><ui-avatar [name]="me.employeeName" size="md" /><strong>{{ me.employeeName }}</strong></span>
+    }
+    <button uiButton variant="secondary" (click)="goToTasks()"><svg uiIcon="square-check-big"></svg> Mes sous-tâches</button>
+  </div>
+</header>
+
+@if (errorMessage()) {
+  <div class="callout callout-danger mb" role="alert"><svg uiIcon="octagon-exclamation-point"></svg><span>{{ errorMessage() }}</span>
+    <button uiButton variant="ghost" size="sm" class="retry" (click)="loadData()"><svg uiIcon="rotate-ccw"></svg> Réessayer</button></div>
+}
+
+<section class="card calendar">
+  <header class="cal-head">
+    <div class="nav">
+      <button uiButton variant="secondary" size="sm" (click)="goToToday()">Aujourd’hui</button>
+      <button uiButton variant="ghost" size="sm" iconOnly aria-label="Mois précédent" (click)="previousMonth()"><svg uiIcon="chevron-left"></svg></button>
+      <button uiButton variant="ghost" size="sm" iconOnly aria-label="Mois suivant" (click)="nextMonth()"><svg uiIcon="chevron-right"></svg></button>
+      <h2>{{ monthLabel() }}</h2>
+    </div>
+    <div class="legend">
+      <span><i class="lg todo"></i>À faire</span>
+      <span><i class="lg progress"></i>En cours</span>
+      <span><i class="lg done"></i>Terminée</span>
+      <span class="count"><strong>{{ totalSubtasks() }}</strong> sous-tâche(s)</span>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="skel-grid">@for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; track i) { <ui-skeleton height="96px" radius="8px" /> }</div>
+  } @else if (!errorMessage()) {
+    <div class="scroll">
+      <div class="grid">
+        @for (day of ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']; track day) { <div class="weekday">{{ day }}</div> }
+        @for (day of calendarDays(); track $index) {
+          <div class="day" [class.other]="!day.currentMonth" [class.today]="day.today">
+            <div class="day-head"><span class="num">{{ day.dayNumber }}</span></div>
+            <div class="events">
+              @for (subtask of day.subtasks; track subtask.id) {
+                <div class="event" [attr.data-status]="subtask.status" [uiTooltip]="subtask.title + ' · ' + getTaskTitle(subtask) + ' · ' + getStatusLabel(subtask.status)">
+                  <span class="dot" aria-hidden="true"></span><span class="title">{{ subtask.title }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+    @if (totalSubtasks() === 0) {
+      <p class="empty"><svg uiIcon="calendar-x" [size]="16"></svg> Aucune sous-tâche planifiée pour le moment.</p>
+    }
+  }
+</section>

@@ -1,0 +1,167 @@
+<div class="editor-toolbar">
+  <span class="toolbar-label">{{ plan().tasks.length }} epic(s)</span>
+  <div class="toolbar-actions">
+    <button uiButton variant="ghost" size="sm" (click)="expandAll(true)"><svg uiIcon="chevrons-up-down"></svg> Tout déplier</button>
+    <button uiButton variant="ghost" size="sm" (click)="expandAll(false)"><svg uiIcon="chevrons-down-up"></svg> Tout replier</button>
+  </div>
+</div>
+
+@if (loadingEmployees()) {
+  <div class="callout callout-info"><svg uiIcon="loader"></svg><span>Chargement des employés pour les affectations…</span></div>
+} @else if (employeeError()) {
+  <div class="callout callout-warning"><svg uiIcon="triangle-exclamation-point"></svg><span>{{ employeeError() }}</span></div>
+} @else if (!employees().length) {
+  <div class="callout callout-warning"><svg uiIcon="triangle-exclamation-point"></svg><span>Aucun employé actif disponible.</span></div>
+}
+
+@for (task of plan().tasks; track $index; let i = $index) {
+  <article class="epic">
+    <header class="epic-head">
+      <span class="epic-tag">Epic {{ i + 1 }}</span>
+      <input class="epic-title" [(ngModel)]="task.title" [ngModelOptions]="{ standalone: true }" [disabled]="disabled()"
+             [attr.aria-label]="'Titre de l’epic ' + (i + 1)" placeholder="Titre de l’epic">
+      <span class="epic-points" uiTooltip="Total des story points">{{ epicPoints(task.subtasks) }} pts</span>
+      <button uiButton variant="ghost" size="sm" iconOnly class="danger-icon" [disabled]="disabled()"
+              [attr.aria-label]="'Supprimer l’epic ' + (i + 1)" uiTooltip="Supprimer l’epic" (click)="removeTask(i)">
+        <svg uiIcon="trash"></svg>
+      </button>
+    </header>
+
+    <div class="epic-fields">
+      <label class="field grow">
+        <span class="field-label">Description</span>
+        <textarea rows="2" [(ngModel)]="task.description" [ngModelOptions]="{ standalone: true }" [disabled]="disabled()"></textarea>
+      </label>
+      <label class="field small">
+        <span class="field-label">Durée (jours)</span>
+        <input type="number" min="1" [(ngModel)]="task.estimatedDuration" [ngModelOptions]="{ standalone: true }" [disabled]="disabled()">
+      </label>
+      <label class="field small">
+        <span class="field-label">Priorité</span>
+        <select [(ngModel)]="task.priority" [ngModelOptions]="{ standalone: true }" [disabled]="disabled()">
+          @for (priority of priorities; track priority.value) { <option [value]="priority.value">{{ priority.label }}</option> }
+        </select>
+      </label>
+    </div>
+
+    <div class="stories">
+      <div class="stories-head">User stories <span class="badge badge-neutral badge-count">{{ task.subtasks.length }}</span></div>
+
+      @for (subtask of task.subtasks; track $index; let j = $index) {
+        <div class="story" [class.open]="isExpanded(i, j)">
+          <div class="story-row">
+            <button type="button" class="story-toggle" (click)="toggleStory(i, j)" [attr.aria-expanded]="isExpanded(i, j)"
+                    [attr.aria-controls]="'story-' + i + '-' + j">
+              <svg uiIcon="chevron-right" class="chev"></svg>
+              <span class="story-num">{{ i + 1 }}.{{ j + 1 }}</span>
+              <span class="story-title">{{ subtask.title || 'Story sans titre' }}</span>
+            </button>
+            <ui-priority-badge [priority]="subtask.priority" compact />
+            <span class="points" [class.none]="!subtask.storyPoints"
+                  [uiTooltip]="subtask.storyPoints ? subtask.storyPoints + ' story points' : 'Non estimée'">{{ subtask.storyPoints ?? '?' }}</span>
+            @if (assignedNames(subtask); as names) {
+              <span class="assignees" [uiTooltip]="names.length ? names.join(', ') : 'Aucun rôle affecté'">
+                @for (name of names.slice(0, 3); track $index) { <ui-avatar [name]="name" size="xs" /> }
+                <small>{{ names.length }}/4</small>
+              </span>
+            }
+            <button uiButton variant="ghost" size="sm" iconOnly class="danger-icon" [disabled]="disabled()"
+                    [attr.aria-label]="'Supprimer la story ' + (i + 1) + '.' + (j + 1)" uiTooltip="Supprimer la story"
+                    (click)="removeSubtask(i, j)"><svg uiIcon="x"></svg></button>
+          </div>
+
+          @if (isExpanded(i, j)) {
+            <div class="story-body" [id]="'story-' + i + '-' + j">
+              <label class="field">
+                <span class="field-label">Titre</span>
+                <input [ngModel]="subtask.title" (ngModelChange)="renameSubtask(subtask, $event)"
+                       [ngModelOptions]="{ standalone: true }" [disabled]="disabled()">
+              </label>
+
+              <div class="story-format">
+                <label class="field"><span class="field-label">En tant que</span>
+                  <input [(ngModel)]="subtask.asA" [ngModelOptions]="{ standalone: true }" [disabled]="disabled()" placeholder="rôle"></label>
+                <label class="field"><span class="field-label">Je veux</span>
+                  <input [(ngModel)]="subtask.iWant" [ngModelOptions]="{ standalone: true }" [disabled]="disabled()" placeholder="besoin"></label>
+                <label class="field"><span class="field-label">Afin de</span>
+                  <input [(ngModel)]="subtask.soThat" [ngModelOptions]="{ standalone: true }" [disabled]="disabled()" placeholder="bénéfice"></label>
+              </div>
+
+              <div class="two-cols">
+                <label class="field">
+                  <span class="field-label">Critères d’acceptation <small>(un par ligne)</small></span>
+                  <textarea rows="3" [ngModel]="linesOf(subtask.acceptanceCriteria)"
+                            (ngModelChange)="subtask.acceptanceCriteria = splitLines($event)"
+                            [ngModelOptions]="{ standalone: true }" [disabled]="disabled()"></textarea>
+                </label>
+                <label class="field">
+                  <span class="field-label">Description</span>
+                  <textarea rows="3" [(ngModel)]="subtask.description" [ngModelOptions]="{ standalone: true }" [disabled]="disabled()"></textarea>
+                </label>
+              </div>
+
+              <div class="four-cols">
+                <label class="field"><span class="field-label">Durée (jours)</span>
+                  <input type="number" min="1" [(ngModel)]="subtask.estimatedDuration" [ngModelOptions]="{ standalone: true }" [disabled]="disabled()"></label>
+                <label class="field"><span class="field-label">Priorité</span>
+                  <select [(ngModel)]="subtask.priority" [ngModelOptions]="{ standalone: true }" [disabled]="disabled()">
+                    @for (priority of priorities; track priority.value) { <option [value]="priority.value">{{ priority.label }}</option> }
+                  </select></label>
+                <label class="field"><span class="field-label">Points (Fibonacci)</span>
+                  <select [(ngModel)]="subtask.storyPoints" [ngModelOptions]="{ standalone: true }" [disabled]="disabled()">
+                    <option [ngValue]="null">Non estimée</option>
+                    @for (points of storyPoints; track points) { <option [ngValue]="points">{{ points }}</option> }
+                  </select></label>
+                <label class="field"><span class="field-label">Compétences</span>
+                  <input [ngModel]="(subtask.requiredSkills ?? []).join(', ')" (ngModelChange)="subtask.requiredSkills = splitSkills($event)"
+                         [ngModelOptions]="{ standalone: true }" [disabled]="disabled()" placeholder="Angular, Java…"></label>
+              </div>
+
+              <div class="field">
+                <span class="field-label">Dépend de</span>
+                <div class="dependencies">
+                  @for (dependency of subtask.dependencies ?? []; track dependency) {
+                    <span class="dep-chip">
+                      <svg uiIcon="link" [size]="12"></svg>{{ dependency }}
+                      <button type="button" (click)="removeDependency(subtask, dependency)" [disabled]="disabled()"
+                              [attr.aria-label]="'Retirer la dépendance ' + dependency"><svg uiIcon="x" [size]="12"></svg></button>
+                    </span>
+                  } @empty {
+                    <span class="muted">Aucune dépendance</span>
+                  }
+                  @if (dependencyCandidates(subtask).length) {
+                    <select class="dep-add" [ngModel]="''" (ngModelChange)="addDependency(subtask, $event)"
+                            [ngModelOptions]="{ standalone: true }" [disabled]="disabled()" aria-label="Ajouter une dépendance">
+                      <option value="">+ Ajouter une dépendance…</option>
+                      @for (title of dependencyCandidates(subtask); track title) { <option [value]="title">{{ title }}</option> }
+                    </select>
+                  }
+                </div>
+              </div>
+
+              <div class="assign">
+                <span class="field-label"><svg uiIcon="users" [size]="14"></svg> Affectation des rôles</span>
+                <div class="four-cols">
+                  @for (role of roles; track role.key) {
+                    <label class="field">
+                      <span class="field-label sub">{{ role.label }}</span>
+                      <ui-select [options]="employeeOptions()" [(ngModel)]="subtask[role.key]" [ngModelOptions]="{ standalone: true }"
+                                 [disabled]="disabled() || loadingEmployees()" searchable nullLabel="Non affecté"
+                                 [placeholder]="'Choisir…'" [ariaLabel]="role.label + ' de la story ' + (i + 1) + '.' + (j + 1)" />
+                    </label>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      } @empty {
+        <p class="muted empty">Aucune story dans cet epic.</p>
+      }
+    </div>
+  </article>
+}
+
+@if (!plan().tasks.length) {
+  <div class="callout callout-danger"><svg uiIcon="circle-exclamation-point"></svg><span>Le plan ne contient plus aucune tâche.</span></div>
+}

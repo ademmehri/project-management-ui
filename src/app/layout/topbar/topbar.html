@@ -1,0 +1,100 @@
+<header class="topbar">
+  <div class="left">
+    <nav class="breadcrumb" aria-label="Fil d’Ariane">
+      @if (section() && section() !== pageTitle) { <span class="crumb">{{ section() }}</span><svg uiIcon="chevron-right" class="sep" aria-hidden="true"></svg> }
+      <span class="current" aria-current="page">{{ pageTitle }}</span>
+    </nav>
+  </div>
+
+  <app-global-search />
+
+  <div class="right">
+    <!-- Notifications -->
+    <button type="button" class="icon-btn bell" cdkOverlayOrigin #bellOrigin="cdkOverlayOrigin"
+            [class.is-open]="notificationsOpen()" (click)="toggleNotifications()"
+            [attr.aria-label]="alerts().length ? 'Notifications : ' + alerts().length + ' alerte(s)' : 'Notifications'"
+            [attr.aria-expanded]="notificationsOpen()" aria-haspopup="dialog" uiTooltip="Notifications" uiTooltipPosition="bottom">
+      <svg uiIcon="bell"></svg>
+      @if (alerts().length) {
+        <span class="dot" [class.critical]="criticalCount() > 0">{{ alerts().length > 9 ? '9+' : alerts().length }}</span>
+      }
+    </button>
+
+    <ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="bellOrigin" [cdkConnectedOverlayOpen]="notificationsOpen()"
+                 [cdkConnectedOverlayPositions]="panelPositions"
+                 (overlayOutsideClick)="notificationsOpen.set(false)" (detach)="notificationsOpen.set(false)"
+                 (overlayKeydown)="$event.key === 'Escape' && notificationsOpen.set(false)">
+      <section class="pf-dropdown notif-panel" role="dialog" aria-label="Notifications">
+        <header class="notif-head">
+          <strong>Notifications</strong>
+          @if (alerts().length) { <span class="badge badge-neutral badge-count">{{ alerts().length }}</span> }
+        </header>
+        <div class="notif-list">
+          @if (alertsLoading() && !alerts().length) {
+            @for (row of [1, 2]; track row) {
+              <div class="notif-skel"><ui-skeleton width="32px" height="32px" radius="8px" /><div class="grow"><ui-skeleton width="70%" height="12px" /><ui-skeleton width="90%" height="10px" /></div></div>
+            }
+          } @else if (alertsUnavailable()) {
+            <div class="notif-empty"><svg uiIcon="bell-off"></svg><p>Notifications indisponibles pour le moment.</p></div>
+          } @else {
+            @for (alert of alerts(); track $index) {
+              <a class="notif" [routerLink]="alertLink(alert)" (click)="notificationsOpen.set(false)" [class.critical]="alert.severity === 'CRITICAL'">
+                <span class="notif-icon">
+                  @if (alert.severity === 'CRITICAL') { <svg uiIcon="octagon-exclamation-point"></svg> } @else { <svg uiIcon="triangle-exclamation-point"></svg> }
+                </span>
+                <span class="notif-text">
+                  <strong>{{ alert.title }}</strong>
+                  <span>{{ alert.message }}</span>
+                  <small>{{ alert.projectName }} · {{ alert.severity === 'CRITICAL' ? 'Critique' : 'Attention' }}</small>
+                </span>
+              </a>
+            } @empty {
+              <div class="notif-empty"><svg uiIcon="bell"></svg><p>Tout est sous contrôle : aucune alerte sur les sprints en cours.</p></div>
+            }
+          }
+        </div>
+      </section>
+    </ng-template>
+
+    <!-- Profil -->
+    @if (user(); as currentUser) {
+      <button type="button" class="profile" [cdkMenuTriggerFor]="profileMenu" aria-label="Menu du profil">
+        <ui-avatar [name]="currentUser.displayName" size="md" />
+        <span class="profile-text">
+          <strong>{{ currentUser.displayName }}</strong>
+          <small>{{ roleLabel() }}</small>
+        </span>
+        <svg uiIcon="chevron-down" class="chevron" aria-hidden="true"></svg>
+      </button>
+
+      <ng-template #profileMenu>
+        <div class="pf-dropdown profile-menu" cdkMenu>
+          <div class="menu-user">
+            <ui-avatar [name]="currentUser.displayName" size="lg" />
+            <div>
+              <strong>{{ currentUser.displayName }}</strong>
+              <small>{{ currentUser.username }} · {{ roleLabel() }}</small>
+            </div>
+          </div>
+          <div class="menu-group">
+            <a class="menu-item" cdkMenuItem routerLink="/personal"><svg uiIcon="user-round"></svg> Mon profil</a>
+            @if (isDev) {
+              <a class="menu-item" cdkMenuItem routerLink="/design-system"><svg uiIcon="palette"></svg> Design system <span class="tag">dev</span></a>
+            }
+          </div>
+          <div class="menu-group">
+            <button type="button" class="menu-item" cdkMenuItem role="menuitemcheckbox" [attr.aria-checked]="themeService.theme() === 'dark'"
+                    (cdkMenuItemTriggered)="themeService.toggle()">
+              <svg [uiIcon]="themeService.theme() === 'dark' ? 'sun' : 'moon'"></svg>
+              {{ themeService.theme() === 'dark' ? 'Mode clair' : 'Mode sombre' }}
+              <span class="switch-mini" [class.on]="themeService.theme() === 'dark'" aria-hidden="true"></span>
+            </button>
+          </div>
+          <div class="menu-group">
+            <button type="button" class="menu-item danger" cdkMenuItem (cdkMenuItemTriggered)="logout()"><svg uiIcon="log-out"></svg> Se déconnecter</button>
+          </div>
+        </div>
+      </ng-template>
+    }
+  </div>
+</header>

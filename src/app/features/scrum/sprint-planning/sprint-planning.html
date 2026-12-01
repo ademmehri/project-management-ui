@@ -1,0 +1,179 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Sprint Planning</h1>
+    <p class="page-subtitle">Composez le sprint en fonction de la capacité réelle de l’équipe.</p>
+  </div>
+  <div class="page-actions">
+    <app-project-picker />
+    @if (canManage() && context.projectId()) {
+      <button uiButton variant="primary" (click)="formSprint.set(null)"><svg uiIcon="plus"></svg> Nouveau sprint</button>
+    }
+  </div>
+</header>
+
+@if (errorMessage()) {
+  <div class="callout callout-danger mb" role="alert"><svg uiIcon="octagon-exclamation-point"></svg><span>{{ errorMessage() }}</span></div>
+}
+
+@if (loading()) {
+  <div class="sprint-tabs"><ui-skeleton width="140px" height="40px" /><ui-skeleton width="140px" height="40px" /></div>
+  <div class="card card-pad"><ui-skeleton width="30%" height="20px" /><ui-skeleton variant="text" [lines]="2" class="mt" /></div>
+} @else if (sprints().length === 0) {
+  <div class="card">
+    <ui-empty-state icon="calendar-range" heading="Aucun sprint pour ce projet"
+                    message="Créez un premier sprint : objectif, dates, puis composez son contenu depuis le backlog.">
+      @if (canManage() && context.projectId()) {
+        <button uiButton variant="primary" (click)="formSprint.set(null)"><svg uiIcon="plus"></svg> Créer un sprint</button>
+      }
+    </ui-empty-state>
+  </div>
+} @else {
+  <div class="sprint-tabs" role="tablist" aria-label="Sprints du projet">
+    @for (sprint of sprints(); track sprint.id) {
+      <button type="button" role="tab" class="sprint-tab" [class.selected]="sprint.id === selectedSprintId()"
+              [attr.aria-selected]="sprint.id === selectedSprintId()" (click)="select(sprint.id)">
+        <span class="tab-name">{{ sprint.name }}</span>
+        <ui-status-badge kind="sprint" [value]="sprint.status" />
+      </button>
+    }
+  </div>
+
+  @if (selectedSprint(); as sprint) {
+    <!-- En-tête du sprint -->
+    <section class="card card-pad sprint-head">
+      <div class="head-main">
+        <div class="title-row">
+          <h2>{{ sprint.name }}</h2>
+          <ui-status-badge kind="sprint" [value]="sprint.status" />
+        </div>
+        <div class="facts">
+          <span><svg uiIcon="calendar-days"></svg>{{ sprint.startDate | date: 'dd/MM/yyyy' }} → {{ sprint.endDate | date: 'dd/MM/yyyy' }}</span>
+          <span><svg uiIcon="list-checks"></svg>{{ sprint.storyCount }} stories</span>
+          <span><svg uiIcon="target"></svg>{{ sprint.plannedPoints }} points</span>
+          @if (sprint.status === 'CLOSED') { <span class="ok"><svg uiIcon="circle-check"></svg>{{ sprint.completedPoints ?? 0 }} points acceptés</span> }
+        </div>
+        @if (sprint.goal) { <p class="goal"><svg uiIcon="flag"></svg><span>{{ sprint.goal }}</span></p> }
+      </div>
+      @if (canManage()) {
+        <div class="head-actions">
+          @if (sprint.status !== 'CLOSED') {
+            <button uiButton variant="secondary" [disabled]="busy()" (click)="formSprint.set(sprint)"><svg uiIcon="pencil"></svg> Modifier</button>
+          }
+          @if (sprint.status === 'PLANNED') {
+            <button uiButton variant="danger-soft" [disabled]="busy()" (click)="remove()"><svg uiIcon="trash"></svg> Supprimer</button>
+            <button uiButton variant="primary" [disabled]="busy() || hasActiveSprint()" (click)="start()"
+                    [uiTooltip]="hasActiveSprint() ? 'Un sprint est déjà en cours sur ce projet' : null">
+              <svg uiIcon="play"></svg> Démarrer
+            </button>
+          }
+          @if (sprint.status === 'ACTIVE') {
+            <button uiButton variant="secondary" [disabled]="busy()" (click)="close()"><svg uiIcon="flag-triangle-right"></svg> Clôturer</button>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- Capacité -->
+    @if (capacity(); as cap) {
+      <section class="card card-pad capacity" aria-labelledby="capacity-title">
+        <div class="cap-head">
+          <div>
+            <h2 id="capacity-title" class="section-title">Capacité de l’équipe</h2>
+            <p class="section-subtitle">Congés approuvés déduits · vélocité
+              {{ cap.velocitySource === 'HISTORY' ? 'moyenne de ' + cap.closedSprintsUsed + ' sprint(s) clôturé(s)' : 'par défaut (aucun historique)' }}</p>
+          </div>
+          <div class="gauge" [class.over]="cap.overCommitted">
+            <strong>{{ cap.plannedPoints }}<span> / {{ cap.capacityPoints }} pts</span></strong>
+            <small>{{ commitment() }} % de la capacité engagée</small>
+          </div>
+        </div>
+        <ui-progress-bar [value]="cap.plannedPoints" [max]="cap.capacityPoints || 1" [height]="10"
+                         [tone]="cap.overCommitted ? 'danger' : commitment() >= 85 ? 'warning' : 'success'" label="Engagement" />
+        @if (cap.overCommitted) {
+          <div class="callout callout-warning"><svg uiIcon="triangle-exclamation-point"></svg>
+            <span>Engagement trop élevé : {{ cap.plannedPoints }} points pour une capacité estimée de {{ cap.capacityPoints }} points.</span></div>
+        }
+        <div class="cap-stats">
+          <div><strong>{{ cap.workingDays }}</strong><span>jours ouvrés</span></div>
+          <div><strong>{{ cap.availableManDays }}</strong><span>jours-personne disponibles</span></div>
+          <div><strong>{{ cap.pointsPerDay }}</strong><span>pts / jour-personne</span></div>
+          <div [class.warn]="cap.unestimatedStories > 0"><strong>{{ cap.unestimatedStories }}</strong><span>stories non estimées</span></div>
+        </div>
+        @if (cap.members.length === 0) {
+          <p class="muted">Aucun membre actif dans l’équipe du projet : ajoutez des membres depuis la page Projets.</p>
+        } @else {
+          <div class="members">
+            @for (member of cap.members; track member.employeeId) {
+              <div class="member">
+                <ui-avatar [name]="member.name" size="sm" />
+                <span class="m-name">{{ member.name }}</span>
+                <ui-progress-bar class="m-bar" [value]="member.availableDays" [max]="member.workingDays || 1"
+                                 [tone]="member.leaveDays ? 'warning' : 'success'" />
+                <span class="m-days" [uiTooltip]="member.leaveDays + ' jour(s) de congé approuvé(s)'">
+                  {{ member.availableDays }}/{{ member.workingDays }} j
+                  @if (member.leaveDays) { <svg uiIcon="tree-palm" [size]="14"></svg> }
+                </span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (sprint.status !== 'CLOSED' && canManage()) {
+      <app-planning-assistant [sprintId]="sprint.id" (applied)="onPlanningApplied($event)" />
+    }
+
+    <!-- Composition -->
+    <div class="columns" cdkDropListGroup>
+      <section class="column">
+        <header class="col-head">
+          <h2><svg uiIcon="list-ordered"></svg> Product Backlog</h2>
+          <span class="col-meta">{{ backlog().length }} stories · {{ backlogPoints() }} pts</span>
+        </header>
+        <div class="drop-zone" cdkDropList [cdkDropListData]="backlog()" [cdkDropListDisabled]="!editable() || busy()"
+             (cdkDropListDropped)="drop($event, 'backlog')" aria-label="Stories du backlog">
+          @for (story of backlog(); track story.id) {
+            <div class="story-card" cdkDrag [cdkDragData]="story">
+              <svg uiIcon="grip-vertical" class="grip"></svg>
+              <span class="s-title">{{ story.title }}</span>
+              <ui-priority-badge [priority]="story.priority" compact />
+              <span class="chip points" [class.none]="!story.storyPoints">{{ story.storyPoints ?? '?' }}</span>
+            </div>
+          } @empty {
+            <p class="zone-empty"><svg uiIcon="inbox"></svg> Backlog vide.</p>
+          }
+        </div>
+      </section>
+
+      <section class="column">
+        <header class="col-head">
+          <h2><svg uiIcon="calendar-range"></svg> {{ sprint.name }}</h2>
+          <span class="col-meta">{{ sprintStories().length }} stories · {{ sprintPoints() }} pts</span>
+        </header>
+        <div class="drop-zone sprint" cdkDropList [cdkDropListData]="sprintStories()"
+             [cdkDropListDisabled]="!editable() || busy()" (cdkDropListDropped)="drop($event, 'sprint')" aria-label="Stories du sprint">
+          @for (story of sprintStories(); track story.id) {
+            <div class="story-card" cdkDrag [cdkDragData]="story" [cdkDragDisabled]="sprint.status === 'ACTIVE' && story.status !== 'TODO'">
+              <svg uiIcon="grip-vertical" class="grip"></svg>
+              <span class="s-title">{{ story.title }}</span>
+              @if (story.acceptedAt) { <span class="chip ACTIVE"><svg uiIcon="check"></svg> acceptée</span> }
+              <ui-priority-badge [priority]="story.priority" compact />
+              <span class="chip points" [class.none]="!story.storyPoints">{{ story.storyPoints ?? '?' }}</span>
+            </div>
+          } @empty {
+            <p class="zone-empty"><svg uiIcon="mouse-pointer-click"></svg> Glissez des stories du backlog ici.</p>
+          }
+        </div>
+      </section>
+    </div>
+    @if (!canManage()) {
+      <p class="muted readonly"><svg uiIcon="lock" [size]="14"></svg> Seuls le Product Owner et le Scrum Master peuvent modifier le contenu du sprint.</p>
+    }
+  }
+}
+
+@if (formSprint() !== undefined && context.projectId()) {
+  <app-sprint-form-dialog [projectId]="context.projectId()!" [sprint]="formSprint() ?? null"
+                          [sprintCount]="sprints().length" (saved)="onSaved($event)" (closed)="formSprint.set(undefined)" />
+}

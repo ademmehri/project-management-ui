@@ -1,0 +1,20 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Rapports et statistiques</h1>
+    <p class="page-subtitle">Analysez l’avancement et les performances des projets.</p>
+  </div>
+</header>
+
+<section class="card">
+  <ui-empty-state icon="chart-pie" heading="Rapports en préparation"
+                  message="Les rapports consolidés seront calculés à partir des projets, tâches et sous-tâches. En attendant, les indicateurs Scrum sont disponibles.">
+    <a class="btn btn-primary btn-sm" routerLink="/scrum/metrics"><svg uiIcon="chart-line"></svg> Voir les indicateurs</a>
+    <a class="btn btn-secondary btn-sm" routerLink="/dashboard"><svg uiIcon="layout-dashboard"></svg> Tableau de bord</a>
+  </ui-empty-state>
+</section>
+
+<section class="upcoming" aria-label="Rapports prévus">
+  <div class="up card card-pad"><span class="up-icon"><svg uiIcon="chart-column"></svg></span><strong>Avancement par projet</strong><p>Progression, charge restante et échéances.</p></div>
+  <div class="up card card-pad"><span class="up-icon violet"><svg uiIcon="users"></svg></span><strong>Charge de l’équipe</strong><p>Répartition des affectations et disponibilités.</p></div>
+  <div class="up card card-pad"><span class="up-icon green"><svg uiIcon="gauge"></svg></span><strong>Qualité</strong><p>Retours en test, problèmes et délais de validation.</p></div>
+</section>

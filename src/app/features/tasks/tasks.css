@@ -1,0 +1,22 @@
+:host { display: block; }
+.mb { margin-bottom: var(--sp-5); }
+.card { overflow: hidden; }
+.toolbar { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--border); }
+.search { width: min(300px, 100%); }
+.toolbar select { width: 200px; }
+.count { margin-left: auto; font-size: var(--fs-xs); color: var(--text-3); }
+.main strong { display: block; color: var(--text); font-weight: 600; }
+.main small { display: block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--text-3); }
+.project { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.project svg { width: 14px; height: 14px; color: var(--text-3); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dates { white-space: nowrap; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); }
+.dates small { color: var(--text-3); }
+.progress { min-width: 140px; }
+.progress { display: table-cell; }
+.progress ui-progress-bar { display: inline-block; width: 80px; vertical-align: middle; margin-right: var(--sp-2); }
+.progress span { font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.right { text-align: right; }
+.actions { display: inline-flex; gap: 2px; }
+.danger-icon:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+@media (max-width: 640px) { .toolbar select { width: 100%; } .count { margin-left: 0; } }

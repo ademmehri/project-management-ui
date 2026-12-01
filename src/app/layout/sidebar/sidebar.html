@@ -1,0 +1,59 @@
+<aside class="sidebar" aria-label="Navigation principale">
+  <div class="brand">
+    <a routerLink="/dashboard" class="brand-link" aria-label="ProjectFlow — tableau de bord">
+      <span class="brand-mark" aria-hidden="true"><svg uiIcon="sparkles"></svg></span>
+      <span class="brand-text">
+        <strong>ProjectFlow</strong>
+        <small>Scrum · propulsé par l’IA</small>
+      </span>
+    </a>
+  </div>
+
+  <nav class="navigation">
+    @for (section of sections(); track section.label) {
+      <div class="section" role="group" [attr.aria-label]="section.label">
+        <div class="section-label" aria-hidden="true">
+          <span>{{ section.label }}</span>
+        </div>
+        <ul>
+          @for (item of section.items; track item.route) {
+            <li>
+              <a [routerLink]="item.route" routerLinkActive="active" #rla="routerLinkActive"
+                 [routerLinkActiveOptions]="{ exact: !!item.exact }"
+                 [attr.aria-current]="rla.isActive ? 'page' : null"
+                 [uiTooltip]="layout.collapsed() ? item.label : null" uiTooltipPosition="right" [uiTooltipDelay]="80">
+                <svg [uiIcon]="item.icon" aria-hidden="true"></svg>
+                <span class="label">{{ item.label }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </nav>
+
+  @if (user(); as currentUser) {
+    <div class="sidebar-bottom">
+      <a routerLink="/personal" class="user" [uiTooltip]="layout.collapsed() ? currentUser.displayName + ' · ' + roleLabel() : null"
+         uiTooltipPosition="right">
+        <ui-avatar [name]="currentUser.displayName" size="md" />
+        <span class="user-details">
+          <strong>{{ currentUser.displayName }}</strong>
+          <small>{{ roleLabel() }}</small>
+        </span>
+      </a>
+      <button type="button" class="logout-btn" (click)="logout()" aria-label="Se déconnecter"
+              uiTooltip="Se déconnecter" uiTooltipPosition="right">
+        <svg uiIcon="log-out"></svg>
+      </button>
+    </div>
+  }
+</aside>
+
+<!-- Bouton sur le bord droit : même position dans les deux états, en-tête toujours aligné sur la topbar -->
+<button type="button" class="edge-toggle" (click)="layout.toggle()"
+        [attr.aria-label]="layout.collapsed() ? 'Déplier le menu' : 'Replier le menu'"
+        [attr.aria-expanded]="!layout.collapsed()"
+        [uiTooltip]="layout.collapsed() ? 'Déplier le menu' : 'Replier le menu'" uiTooltipPosition="right">
+  @if (layout.collapsed()) { <svg uiIcon="panel-left-open"></svg> } @else { <svg uiIcon="panel-left-close"></svg> }
+</button>
